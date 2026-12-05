@@ -1,0 +1,30 @@
+{
+    "name": "campus-lost-and-found-backend",
+    "version": "0.1.0",
+    "private": true,
+    "main": "src/server.js",
+    "engines": { "node": "20.x" },
+    "scripts": {
+       "start": "node src/server.js",
+       "test": "jest --coverage"
+    },
+    "dependencies": {
+       "bcryptjs": "^2.4.3",
+       "better-sqlite3": "^9.4.0",
+       "express": "^4.19.2",
+       "jsonwebtoken": "^9.0.2",
+       "multer": "^1.4.5-lts.1",
+       "nodemailer": "^6.9.13"
+    },
+    "devDependencies": {
+       "jest": "^29.7.0",
+       "supertest": "^7.0.0"
+    },
+    "jest": {
+       "testEnvironment": "node",
+       "collectCoverageFrom": ["src/**/*.js", "!src/server.js"],
+       "coverageThreshold": {
+         "global": { "statements": 50, "lines": 50, "functions": 50 }
+       }
+    }
+}
