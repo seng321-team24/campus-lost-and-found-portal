@@ -13,7 +13,7 @@ function createApp(db) {
     // Herkes kendi modulunu kendi PR'inda buraya baglar (satirin yorumunu kaldirir):
     // api.use(require('./auth')(db));        // K1
     // api.use(require('./items')(db));       // K2
-    // api.use(require('./discovery')(db));   // K3
+    api.use(require('./discovery')(db));   // K3
     // api.use(require('./claims')(db));      // K4
     // api.use(require('./moderation')(db)); // K5
 

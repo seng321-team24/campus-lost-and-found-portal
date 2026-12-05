@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Campus Lost and Found Portal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, Arial, sans-serif; background: #f4f6fa; color: #1f2937; }
+    header { background: #1e3a5f; color: #fff; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    header a, header button { color: #fff; text-decoration: none; margin-left: 14px; background: none; border: 0; font: inherit; cursor: pointer; }
+    header .brand { font-weight: 700; font-size: 18px; margin-left: 0; }
+    main { max-width: 960px; margin: 0 auto; padding: 20px; }
+    form.filters { background: #fff; border-radius: 8px; padding: 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    form.filters label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; }
+    form.filters input, form.filters select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+    .search { grid-column: 1 / -1; }
+    .actions { grid-column: 1 / -1; display: flex; gap: 8px; }
+    .btn { padding: 8px 16px; border: 0; border-radius: 6px; background: #2563eb; color: #fff; font: inherit; cursor: pointer; }
+    .btn.secondary { background: #e2e8f0; color: #1f2937; }
+    .btn[disabled] { opacity: .5; cursor: default; }
+    #summary { margin: 16px 0 8px; color: #475569; }
+    .card { display: block; background: #fff; border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.08); color: inherit; text-decoration: none; }
+    .card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+    .card h3 { margin: 0 0 6px; font-size: 17px; }
+    .card p { margin: 0 0 8px; color: #475569; }
+    .meta { font-size: 13px; color: #64748b; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .badge.LOST { background: #fee2e2; color: #991b1b; }
+    .badge.FOUND { background: #dcfce7; color: #166534; }
+    .badge.status { background: #e2e8f0; color: #334155; }
+    .pager { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 18px 0; }
+    .message { background: #fff; border-radius: 8px; padding: 20px; text-align: center; color: #475569; }
+    .error { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">Campus Lost and Found</a>
+    <nav id="nav"></nav>
+  </header>
+
+  <main>
+    <h1>Lost and found listings</h1>
+
+    <form class="filters" id="filters">
+      <label class="search">Search
+        <input type="search" id="q" placeholder="Search by title or description">
+      </label>
+      <label>Type
+        <select id="type">
+          <option value="">All</option>
+          <option value="LOST">Lost</option>
+          <option value="FOUND">Found</option>
+        </select>
+      </label>
+      <label>Category
+        <select id="categoryId"><option value="">All</option></select>
+      </label>
+      <label>Status
+        <select id="status">
+          <option value="">All</option>
+          <option value="OPEN">Open</option>
+          <option value="CLAIM_PENDING">Claim pending</option>
+          <option value="CLAIMED">Claimed</option>
+          <option value="RETURNED">Returned</option>
+          <option value="CLOSED">Closed</option>
+        </select>
+      </label>
+      <label>Location
+        <input type="text" id="location" placeholder="e.g. Library">
+      </label>
+      <label>Date from
+        <input type="date" id="dateFrom">
+      </label>
+      <label>Date to
+        <input type="date" id="dateTo">
+      </label>
+      <div class="actions">
+        <button class="btn" type="submit">Search</button>
+        <button class="btn secondary" type="button" id="reset">Reset</button>
+      </div>
+    </form>
+
+    <div id="summary" aria-live="polite"></div>
+    <div id="results"></div>
+    <div class="pager">
+      <button class="btn secondary" id="prev" type="button">Previous</button>
+      <span id="pageInfo"></span>
+      <button class="btn secondary" id="next" type="button">Next</button>
+    </div>
+  </main>
+
+  <script>
+    var API = '/api/v1';
+    var PAGE_SIZE = 10;
+    var FILTER_IDS = ['q', 'type', 'categoryId', 'status', 'location', 'dateFrom', 'dateTo'];
+    var state = { page: 1, totalPages: 1 };
+    var categories = {};
+
+    function $(id) { return document.getElementById(id); }
+
+    function renderNav() {
+      var nav = $('nav');
+      nav.textContent = '';
+      var token = null;
+      try { token = localStorage.getItem('token'); } catch (e) { token = null; }
+      function link(text, href) {
+        var a = document.createElement('a');
+        a.textContent = text;
+        a.href = href;
+        nav.appendChild(a);
+      }
+      link('Listings', 'index.html');
+      if (token) {
+        var out = document.createElement('button');
+        out.type = 'button';
+        out.textContent = 'Log out';
+        out.addEventListener('click', function () {
+          try { localStorage.removeItem('token'); } catch (e) { /* ignore */ }
+          renderNav();
+        });
+        nav.appendChild(out);
+      } else {
+        link('Log in', 'login.html');
+        link('Register', 'register.html');
+      }
+    }
+
+    function request(path) {
+      return fetch(API + path).then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) throw new Error((body.details && body.details.join(', ')) || body.message || 'Request failed');
+          return body;
+        });
+      });
+    }
+
+    function loadCategories() {
+      return request('/categories').then(function (list) {
+        var select = $('categoryId');
+        list.forEach(function (c) {
+          categories[c.id] = c.name;
+          var option = document.createElement('option');
+          option.value = c.id;
+          option.textContent = c.name;
+          select.appendChild(option);
+        });
+      }).catch(function () { /* the list still works without category names */ });
+    }
+
+    function readFilters() {
+      var params = new URLSearchParams();
+      FILTER_IDS.forEach(function (id) {
+        var value = $(id).value.trim();
+        if (value) params.set(id, value);
+      });
+      params.set('page', state.page);
+      params.set('pageSize', PAGE_SIZE);
+      return params;
+    }
+
+    function badge(text, cls) {
+      var span = document.createElement('span');
+      span.className = 'badge ' + cls;
+      span.textContent = text;
+      return span;
+    }
+
+    function renderItem(item) {
+      var card = document.createElement('a');
+      card.className = 'card';
+      card.href = 'item.html?id=' + encodeURIComponent(item.id);
+
+      var title = document.createElement('h3');
+      title.textContent = item.title;
+      var desc = document.createElement('p');
+      desc.textContent = item.description.length > 140 ? item.description.slice(0, 140) + '...' : item.description;
+
+      var meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.appendChild(badge(item.type, item.type));
+      meta.appendChild(badge(item.status.replace('_', ' '), 'status'));
+      var where = document.createElement('span');
+      where.textContent = 'Location: ' + item.location;
+      meta.appendChild(where);
+      if (item.eventDate) {
+        var when = document.createElement('span');
+        when.textContent = 'Date: ' + item.eventDate;
+        meta.appendChild(when);
+      }
+      if (categories[item.categoryId]) {
+        var cat = document.createElement('span');
+        cat.textContent = 'Category: ' + categories[item.categoryId];
+        meta.appendChild(cat);
+      }
+
+      card.appendChild(title);
+      card.appendChild(desc);
+      card.appendChild(meta);
+      return card;
+    }
+
+    function load() {
+      var results = $('results');
+      $('summary').textContent = 'Loading...';
+      request('/items?' + readFilters().toString()).then(function (data) {
+        results.textContent = '';
+        state.totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+        if (data.items.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'message';
+          empty.textContent = 'No listings match your search.';
+          results.appendChild(empty);
+        } else {
+          data.items.forEach(function (item) { results.appendChild(renderItem(item)); });
+        }
+        $('summary').textContent = data.total + (data.total === 1 ? ' listing found' : ' listings found');
+        $('pageInfo').textContent = 'Page ' + data.page + ' of ' + state.totalPages;
+        $('prev').disabled = data.page <= 1;
+        $('next').disabled = data.page >= state.totalPages;
+      }).catch(function (err) {
+        results.textContent = '';
+        var box = document.createElement('div');
+        box.className = 'message error';
+        box.textContent = err.message;
+        results.appendChild(box);
+        $('summary').textContent = '';
+        $('pageInfo').textContent = '';
+        $('prev').disabled = true;
+        $('next').disabled = true;
+      });
+    }
+
+    $('filters').addEventListener('submit', function (e) {
+      e.preventDefault();
+      state.page = 1;
+      load();
+    });
+    $('reset').addEventListener('click', function () {
+      FILTER_IDS.forEach(function (id) { $(id).value = ''; });
+      state.page = 1;
+      load();
+    });
+    $('prev').addEventListener('click', function () { if (state.page > 1) { state.page -= 1; load(); } });
+    $('next').addEventListener('click', function () { if (state.page < state.totalPages) { state.page += 1; load(); } });
+
+    renderNav();
+    loadCategories().then(load);
+  </script>
+</body>
+</html>
