@@ -89,11 +89,40 @@ All records have the status **Proposed**. A record becomes **Accepted** when the
 
 ---
 
+## ADR-005 Technology stack for the Sprint 3 MVP
+
+**Status:** Proposed
+
+**Context.** Sprint 3 requires a working MVP, a GitHub Actions pipeline and at least 50% unit test coverage. Five members build five modules in parallel, so the team needs one runtime and one set of libraries that everyone can install and run the same way. ADR-001 (layered REST API with a relational database), ADR-002 (JWT bearer tokens), ADR-003 (photo files in a file store) and ADR-004 (asynchronous e-mail queue) already fix the architecture; this record fixes the technology that implements it.
+
+**Options considered**
+1. Node.js with Express, SQLite and a plain HTML and JavaScript frontend served by the same application.
+2. Java with Spring Boot and a separate PostgreSQL server.
+3. Python with Flask or Django and a separate PostgreSQL server.
+
+**Decision.** Option 1. The stack is:
+- Runtime: Node.js 20 LTS, pinned in `.nvmrc` and in `engines` of `package.json`.
+- Backend: Express 4, all addresses under `/api/v1`, one router per module (`auth`, `items`, `discovery`, `claims`, `moderation`).
+- Database: SQLite through `better-sqlite3` 9.x. The repository layer stays separate from the routers, so PostgreSQL can replace SQLite in the final delivery.
+- Passwords and tokens: `bcryptjs` for password hashes and `jsonwebtoken` for tokens that expire after 1 hour (ADR-002).
+- Uploads and e-mail: `multer` for photos (ADR-003) and `nodemailer` for the e-mail adapter (ADR-004).
+- Tests: Jest and Supertest with coverage reporting. `npm test` fails when statement, line or function coverage is below 50%.
+- Frontend: plain HTML and JavaScript (`fetch`), served by the backend from the `frontend/` folder.
+- Role rules live only in `permissions.js`; responses are built only through the mappers.
+
+**Consequences**
+- Only one process and no database server must be installed, so every member and the CI pipeline can run the whole system with `npm install` and `npm start`.
+- The same language is used for the API, the tests and the frontend scripts.
+- `better-sqlite3` is a native module. It installs without compilation on Node 20; other Node versions can fail to build, so every member must use Node 20.
+- SQLite allows one writer at a time. This is enough for the MVP and the demo, and the separate repository layer keeps the move to PostgreSQL possible.
+- The plain HTML frontend has no build step, but also no component framework, so shared code is kept in `frontend/shared.js`.
+
+---
+
 ## Open decisions
 
 | ID | Decision | Needed from | Needed by |
 |---|---|---|---|
-| ADR-005 | Programming language and framework for the API and the web application | Whole team | Before Sprint 3 starts |
 | Open-1 | SMTP provider for e-mail notifications | K5 with K3 | Sprint 3 |
 | Open-2 | Role names: OpenAPI draft (STUDENT, STAFF, MODERATOR) or Sprint 2 plan (user, staff, admin) | K1 with K5 | Sprint 2 |
 | Open-3 | Whether logout must revoke the token on the server | K1 with K3 | Sprint 3 |
