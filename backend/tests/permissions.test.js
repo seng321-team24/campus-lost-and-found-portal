@@ -28,6 +28,7 @@ test('requirePermission returns 403 for a student', () => {
   expect(run(requirePermission('decideClaim'), { id: 1, role: 'STUDENT' }).status).toBe(403);
 });
 
+
 test('requirePermission calls next() without an error for staff', () => {
   expect(run(requirePermission('decideClaim'), { id: 2, role: 'STAFF' })).toBeUndefined();
 });
