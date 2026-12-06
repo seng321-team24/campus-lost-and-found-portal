@@ -25,3 +25,4 @@ function requirePermission(action) {
 }
 
 module.exports = { can, requirePermission, RULES };
+
