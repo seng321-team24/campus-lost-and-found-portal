@@ -19,9 +19,9 @@
       try {
         const user = await api('/users/me');
         box.innerHTML = `
-          <p><strong>Ad Soyad:</strong> ${user.fullName}</p>
-          <p><strong>E-posta:</strong> ${user.email}</p>
-          <p><strong>Rol:</strong> ${user.role}</p>
+          <p><strong>Ad Soyad:</strong> ${escapeHtml(user.fullName)}</p>
+          <p><strong>E-posta:</strong> ${escapeHtml(user.email)}</p>
+          <p><strong>Rol:</strong> ${escapeHtml(user.role)}</p>
         `;
       } catch (err) {
         box.textContent = err.message;
