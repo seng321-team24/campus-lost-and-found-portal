@@ -50,12 +50,12 @@
       const tbody = document.getElementById('users-body');
       tbody.innerHTML = users.map(u => `
         <tr>
-          <td>${u.id}</td>
-          <td>${u.fullName}</td>
-          <td>${u.email}</td>
-          <td>${u.role}</td>
+          <td>${escapeHtml(u.id)}</td>
+          <td>${escapeHtml(u.fullName)}</td>
+          <td>${escapeHtml(u.email)}</td>
+          <td>${escapeHtml(u.role)}</td>
           <td>
-            <select onchange="changeRole(${u.id}, this.value)">
+            <select onchange="changeRole(${Number(u.id)}, this.value)">
               <option value="STUDENT" ${u.role === 'STUDENT' ? 'selected' : ''}>STUDENT</option>
               <option value="STAFF" ${u.role === 'STAFF' ? 'selected' : ''}>STAFF</option>
               <option value="MODERATOR" ${u.role === 'MODERATOR' ? 'selected' : ''}>MODERATOR</option>
@@ -76,7 +76,7 @@
 
     async function loadCategories() {
       const cats = await api('/categories');
-      document.getElementById('cat-list').innerHTML = cats.map(c => `<li>${c.id}: ${c.name}</li>`).join('');
+      document.getElementById('cat-list').innerHTML = cats.map(c => `<li>${escapeHtml(c.id)}: ${escapeHtml(c.name)}</li>`).join('');
     }
 
     document.getElementById('cat-form').addEventListener('submit', async (e) => {
@@ -93,8 +93,8 @@
     async function loadItems() {
       const res = await api('/items?pageSize=20');
       document.getElementById('items-list').innerHTML = (res.items || []).map(it => `
-        <li>#${it.id} ${it.title} (${it.status})
-          <button onclick="removeItem(${it.id})">Kaldır</button>
+        <li>#${escapeHtml(it.id)} ${escapeHtml(it.title)} (${escapeHtml(it.status)})
+          <button onclick="removeItem(${Number(it.id)})">Kaldır</button>
         </li>
       `).join('');
     }
