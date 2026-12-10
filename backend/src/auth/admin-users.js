@@ -47,6 +47,10 @@ module.exports = (db) => {
         throw E.badRequest('suspended must be a boolean');
       }
 
+      if (suspended === true && targetId === req.user.id) {
+        throw E.badRequest('Cannot suspend your own account');
+      }
+
       const newRole = role !== undefined ? role : user.role;
       const newSuspended = suspended !== undefined ? (suspended ? 1 : 0) : user.suspended;
 
@@ -80,8 +84,8 @@ module.exports = (db) => {
         }
       })();
 
-      const updated = db.prepare('SELECT * FROM users WHERE id = ?').get(targetId);
-      return res.status(200).json(toUser(updated));
+      const updatedUser = db.prepare('SELECT * FROM users WHERE id = ?').get(targetId);
+      return res.status(200).json(toUser(updatedUser));
     } catch (err) {
       return next(err);
     }
