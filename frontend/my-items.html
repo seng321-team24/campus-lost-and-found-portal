@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>İlanlarım — Campus Lost & Found</title>
+  <link rel="stylesheet" href="/items.css" />
+</head>
+<body>
+  <nav id="main-nav"></nav>
+  <main>
+    <h1>İlanlarım</h1>
+    <p><a href="/create-item.html" class="btn">+ Yeni ilan ver</a></p>
+    <div id="msg" class="msg"></div>
+    <div id="list">Yükleniyor...</div>
+  </main>
+  <script src="/shared.js"></script>
+  <script src="/items-shared.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireLogin()) return;
+      const msg = document.getElementById('msg');
+      const list = document.getElementById('list');
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('created')) showMessages(msg, ['İlanınız yayınlandı.'], 'ok');
+      if (params.has('deleted')) showMessages(msg, ['İlan silindi.'], 'ok');
+
+      function card(item) {
+        const photo = item.photoUrl
+          ? `<img src="${escapeHtml(item.photoUrl)}" alt="" />`
+          : '<div class="no-photo">Fotoğraf yok</div>';
+        const date = item.eventDate ? ` · ${escapeHtml(item.eventDate)}` : '';
+        const closeBtn = item.status === 'OPEN'
+          ? `<button type="button" class="btn secondary" data-close="${item.id}">Kapat</button>` : '';
+        return `
+          <div class="card">
+            ${photo}
+            <div>
+              <span class="badge ${item.type}">${TYPE_LABELS[item.type]}</span>
+              <span class="badge status">${escapeHtml(STATUS_LABELS[item.status] || item.status)}</span>
+              <h2>${escapeHtml(item.title)}</h2>
+              <div class="meta">${escapeHtml(item.location)}${date}</div>
+              <div class="actions">
+                <a class="btn secondary" href="/item.html?id=${item.id}">Görüntüle</a>
+                <a class="btn" href="/edit-item.html?id=${item.id}">Düzenle</a>
+                ${closeBtn}
+                <button type="button" class="btn danger" data-delete="${item.id}">Sil</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      async function load() {
+        try {
+          const items = await api('/users/me/items');
+          list.innerHTML = items.length
+            ? items.map(card).join('')
+            : '<div class="panel empty">Henüz ilanınız yok. <a href="/create-item.html">İlk ilanınızı verin.</a></div>';
+        } catch (err) {
+          list.textContent = '';
+          showMessages(msg, [friendlyError(err)]);
+        }
+      }
+
+      list.addEventListener('click', async (e) => {
+        const closeId = e.target.dataset.close;
+        const deleteId = e.target.dataset.delete;
+        try {
+          if (closeId) {
+            if (!confirm('İlanı kapatmak istediğinize emin misiniz? Kapatılan ilan tekrar açılamaz.')) return;
+            await api(`/items/${closeId}`, { method: 'PUT', body: JSON.stringify({ status: 'CLOSED' }) });
+            showMessages(msg, ['İlan kapatıldı.'], 'ok');
+          } else if (deleteId) {
+            if (!confirm('İlanı kalıcı olarak silmek istediğinize emin misiniz?')) return;
+            await api(`/items/${deleteId}`, { method: 'DELETE' });
+            showMessages(msg, ['İlan silindi.'], 'ok');
+          } else {
+            return;
+          }
+          await load();
+        } catch (err) {
+          showMessages(msg, [friendlyError(err, deleteId ? 'delete' : 'close')]);
+        }
+      });
+
+      await load();
+    });
+  </script>
+</body>
+</html>

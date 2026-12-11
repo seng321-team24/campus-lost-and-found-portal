@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>İlanı Düzenle — Campus Lost & Found</title>
+  <link rel="stylesheet" href="/items.css" />
+</head>
+<body>
+  <nav id="main-nav"></nav>
+  <main>
+    <h1>İlanı Düzenle</h1>
+    <div id="msg" class="msg"></div>
+    <div class="panel" id="panel" hidden>
+      <p>
+        <span class="badge" id="type-badge"></span>
+        <span class="badge status" id="status-badge"></span>
+      </p>
+      <form id="item-form" novalidate>
+        <div class="field">
+          <label for="title">Başlık</label>
+          <input type="text" id="title" maxlength="120" required />
+        </div>
+        <div class="field">
+          <label for="description">Açıklama</label>
+          <textarea id="description" maxlength="1000" required></textarea>
+        </div>
+        <div class="field">
+          <label for="category">Kategori</label>
+          <select id="category" required></select>
+          <input type="number" id="category-id" min="1" placeholder="Kategori numarası" hidden />
+        </div>
+        <div class="field">
+          <label for="location">Konum</label>
+          <input type="text" id="location" required />
+        </div>
+        <div class="field" id="handover-field" hidden>
+          <label for="handover">Teslim noktası</label>
+          <input type="text" id="handover" />
+        </div>
+        <div class="field">
+          <label for="event-date">Tarih</label>
+          <input type="date" id="event-date" />
+        </div>
+        <div class="field">
+          <label for="photo">Fotoğraf</label>
+          <img id="current-photo" class="preview" alt="Mevcut fotoğraf" hidden />
+          <input type="file" id="photo" accept="image/jpeg,image/png" />
+          <div class="hint">Yeni bir fotoğraf seçerseniz eskisinin yerine geçer. JPEG veya PNG, en fazla 5 MB.</div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn" id="save-btn">Kaydet</button>
+          <button type="button" class="btn secondary" id="close-btn" hidden>İlanı kapat</button>
+          <button type="button" class="btn danger" id="delete-btn">İlanı sil</button>
+          <a href="/my-items.html" class="btn secondary">İlanlarıma dön</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="/shared.js"></script>
+  <script src="/items-shared.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireLogin()) return;
+      const $ = (id) => document.getElementById(id);
+      const msg = $('msg');
+      const params = new URLSearchParams(window.location.search);
+      const id = Number(params.get('id'));
+      if (!Number.isInteger(id) || id < 1) { showMessages(msg, ['Geçersiz ilan numarası.']); return; }
+      if (params.has('photoError')) {
+        const status = Number(params.get('photoError'));
+        showMessages(msg, ['İlan oluşturuldu ama fotoğraf yüklenemedi: ' + friendlyError({ status })]);
+      }
+
+      let item;
+      let readCategory;
+
+      // Only the owner may edit, so the listing is read from the owner's own list.
+      async function load() {
+        const mine = await api('/users/me/items');
+        item = mine.find((i) => i.id === id);
+        if (!item) { showMessages(msg, ['İlan bulunamadı ya da size ait değil.']); return false; }
+        $('type-badge').className = `badge ${item.type}`;
+        $('type-badge').textContent = TYPE_LABELS[item.type];
+        $('status-badge').textContent = STATUS_LABELS[item.status] || item.status;
+        $('title').value = item.title;
+        $('description').value = item.description;
+        $('location').value = item.location;
+        $('event-date').value = item.eventDate || '';
+        $('handover-field').hidden = item.type !== 'FOUND';
+        $('handover').value = item.handoverPoint || '';
+        $('close-btn').hidden = item.status !== 'OPEN';
+        $('current-photo').hidden = !item.photoUrl;
+        if (item.photoUrl) $('current-photo').src = item.photoUrl;
+        readCategory = await fillCategories($('category'), $('category-id'), item.categoryId);
+        $('panel').hidden = false;
+        return true;
+      }
+
+      try {
+        if (!(await load())) return;
+      } catch (err) {
+        showMessages(msg, [friendlyError(err)]);
+        return;
+      }
+
+      $('photo').addEventListener('change', () => {
+        const problem = validatePhoto($('photo').files[0]);
+        if (problem) { showMessages(msg, [problem]); $('photo').value = ''; }
+      });
+
+      $('item-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const isFound = item.type === 'FOUND';
+        const values = {
+          title: $('title').value.trim(),
+          description: $('description').value.trim(),
+          location: $('location').value.trim(),
+          categoryId: readCategory(),
+        };
+        if (isFound) values.handoverPoint = $('handover').value.trim();
+        // A stored date cannot be removed (open team decision 7), so an empty box keeps it.
+        if ($('event-date').value) values.eventDate = $('event-date').value;
+
+        const errors = validateItemForm(values, { isFound });
+        const photo = $('photo').files[0];
+        const photoProblem = validatePhoto(photo);
+        if (photoProblem) errors.push(photoProblem);
+        if (errors.length) { showMessages(msg, errors); return; }
+
+        $('save-btn').disabled = true;
+        try {
+          await api(`/items/${id}`, { method: 'PUT', body: JSON.stringify(values) });
+          if (photo) await uploadPhoto(id, photo);
+          $('photo').value = '';
+          await load();
+          showMessages(msg, ['Değişiklikler kaydedildi.'], 'ok');
+        } catch (err) {
+          showMessages(msg, [friendlyError(err)]);
+        } finally {
+          $('save-btn').disabled = false;
+        }
+      });
+
+      $('close-btn').addEventListener('click', async () => {
+        if (!confirm('İlanı kapatmak istediğinize emin misiniz? Kapatılan ilan tekrar açılamaz.')) return;
+        try {
+          await api(`/items/${id}`, { method: 'PUT', body: JSON.stringify({ status: 'CLOSED' }) });
+          await load();
+          showMessages(msg, ['İlan kapatıldı.'], 'ok');
+        } catch (err) {
+          showMessages(msg, [friendlyError(err, 'close')]);
+        }
+      });
+
+      $('delete-btn').addEventListener('click', async () => {
+        if (!confirm('İlanı kalıcı olarak silmek istediğinize emin misiniz?')) return;
+        try {
+          await api(`/items/${id}`, { method: 'DELETE' });
+          window.location.href = '/my-items.html?deleted=1';
+        } catch (err) {
+          showMessages(msg, [friendlyError(err, 'delete')]);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
