@@ -4,7 +4,8 @@
 **Sprint:** 2  
 **Module owner:** Tugba Kezban Cay (K2 - Scrum Master)  
 **Related issue:** #47  
-**Status:** Draft for team review - aligned with `api/openapi.yaml` (Sprint 1 contract)
+**Status:** Draft for team review - aligned with `api/openapi.yaml`  
+**Last update:** Sprint 3 - aligned with the implementation review of PR #125 / #126 (status values, close conflict code, moderator removal, validation rules)
 
 ## 1. Purpose and Scope
 
@@ -25,7 +26,7 @@ Field names, enum values, routes and response codes in this document follow the 
 | Concept | OpenAPI name | Values | Meaning |
 | --- | --- | --- | --- |
 | Listing type | `ItemType` | `LOST`, `FOUND` | Whether the item was lost or found. Set at creation. |
-| Listing status | `ItemStatus` | `OPEN`, `CLAIM_PENDING`, `CLAIMED`, `CLOSED` | `OPEN` while active, `CLAIM_PENDING` while a claim awaits review, `CLAIMED` after a claim is accepted, `CLOSED` when the listing is closed. |
+| Listing status | `ItemStatus` | `OPEN`, `CLAIM_PENDING`, `CLAIMED`, `RETURNED`, `CLOSED` | `OPEN` while active, `CLAIM_PENDING` while a claim awaits review, `CLAIMED` after a claim is accepted, `RETURNED` after staff record the handover of the item, `CLOSED` when the listing is closed. |
 
 `LOST` / `FOUND` is the listing **type**, not a status. A new listing of either type starts with status `OPEN`.
 
@@ -37,16 +38,19 @@ Field names, enum values, routes and response codes in this document follow the 
 | `OPEN` | `CLOSED` | Owner closes the listing | M2 |
 | `OPEN` | `CLAIM_PENDING` | A claim is submitted | M4 |
 | `CLAIM_PENDING` | `CLAIMED` / `OPEN` | Claim accepted / rejected | M5 |
+| `CLAIMED` | `RETURNED` | Staff record the handover | M5 |
+
+M2 sets only `OPEN` (creation) and `CLOSED` (owner closes an `OPEN` listing). All other statuses are set by the claim and handover operations (OpenAPI `updateItem`). Note: `docs/srs/m5-admin.md` currently says the listing becomes `CLOSED` after the handover, while the OpenAPI contract says `RETURNED`; see Section 8, decision 10.
 
 ## 4. Functional Requirements
 
 | ID | Functional requirement | Verification / acceptance evidence |
 | --- | --- | --- |
 | **FR-M2-01** | The system shall allow an authenticated user to create a listing of type `LOST` with a title (max 120 characters), description (max 1000 characters), category and location (place where the item was lost). The approximate date (`eventDate`) is optional. Required fields shall be validated before saving. | A valid request to `POST /items` returns `201` and a listing with status `OPEN` owned by the user; a missing required field returns `400` and no listing is created. |
-| **FR-M2-02** | The system shall allow an authenticated user to create a listing of type `FOUND` with the same fields as FR-M2-01 (location = place where the item was found) and a **handover point** where the finder left the item (e.g. security office). **[Proposed - OpenAPI change needed: `handoverPoint` field, required when `type = FOUND`]** | A valid found-item request creates a `FOUND` listing with status `OPEN`; a missing required field (including the handover point) returns `400`. |
-| **FR-M2-03** | The system shall allow a listing owner to edit the title, description, category, location and date of their own listing, and shall reject edits by other ordinary users. | `PUT /items/{itemId}` by the owner returns `200` with updated data; a non-owner receives `403`. |
-| **FR-M2-04** | The system shall allow a listing owner to close their listing by changing its status from `OPEN` to `CLOSED`. Closing a listing whose status is `CLAIM_PENDING` or `CLAIMED` shall be rejected. | `PUT /items/{itemId}` with `status: CLOSED` on an `OPEN` listing returns `200`; on a `CLAIM_PENDING`/`CLAIMED` listing it returns `400`. |
-| **FR-M2-05** | The system shall allow a listing owner (or a moderator) to delete a listing after confirmation. | `DELETE /items/{itemId}` by the owner or a moderator returns `204`; other users receive `403`; an unknown id returns `404`. |
+| **FR-M2-02** | The system shall allow an authenticated user to create a listing of type `FOUND` with the same fields as FR-M2-01 (location = place where the item was found) and a **handover point** where the finder left the item (e.g. security office). `handoverPoint` is required when `type = FOUND` and is not used for `LOST` listings (OpenAPI `ItemCreate`). | A valid found-item request creates a `FOUND` listing with status `OPEN`; a missing required field (including the handover point) returns `400`. |
+| **FR-M2-03** | The system shall allow a listing owner to edit the title, description, category, location and date of their own listing (and the handover point of a `FOUND` listing), and shall reject edits by other users. Omitted fields keep their values. | `PUT /items/{itemId}` by the owner returns `200` with updated data; a non-owner receives `403`; an unknown id returns `404`; an invalid field returns `400`. |
+| **FR-M2-04** | The system shall allow a listing owner to close their listing by changing its status from `OPEN` to `CLOSED`. `CLOSED` is the only status value accepted in the request. Closing a listing whose status is not `OPEN` (`CLAIM_PENDING`, `CLAIMED`, `RETURNED` or `CLOSED`) shall be rejected. Each successful close creates one audit record (NFR-M5-02). | `PUT /items/{itemId}` with `status: CLOSED` on an `OPEN` listing returns `200` and writes one `ITEM_STATUS` audit record; on a listing in another status it returns `409` (OpenAPI `updateItem`); any other `status` value returns `400`. |
+| **FR-M2-05** | The system shall allow a listing owner (or a moderator) to delete a listing after confirmation. The owner may delete without a reason. A moderator who deletes another user's listing must give a reason (at most 500 characters); the reason is stored in the audit log (OpenAPI `deleteItem`, SRS M5). | `DELETE /items/{itemId}` by the owner or a moderator returns `204`; a moderator without a reason receives `400`; other users receive `403`; an unknown id returns `404`; a moderator removal writes one `ITEM_REMOVED` audit record. |
 | **FR-M2-06** | The system shall allow a listing owner to attach a JPEG or PNG photo of at most 5 MB to their listing and shall reject other files with an informative error. **[5 MB limit proposed in NFR-M2-03 - pending team approval]** | `POST /items/{itemId}/photo` with a valid file returns `200` and the listing has a `photoUrl`; an unsupported type returns `415`, an oversized file returns `413`, and the listing is unchanged. |
 | **FR-M2-07** | The system shall allow an authenticated user to view their own listings with each listing's type and current status. | `GET /users/me/items` returns only listings whose `ownerId` is the current user. |
 
@@ -166,7 +170,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 **Proposed priority:** Medium | **Proposed estimate:** 2 SP | **Related FR:** FR-M2-04
 
 - **Given** I own a listing with status `OPEN`, **when** I close it, **then** its status becomes `CLOSED`.
-- **Given** my listing has status `CLAIM_PENDING` or `CLAIMED`, **when** I try to close it, **then** the system rejects the action and explains why.
+- **Given** my listing has a status other than `OPEN` (`CLAIM_PENDING`, `CLAIMED`, `RETURNED` or `CLOSED`), **when** I try to close it, **then** the system rejects the action (`409`) and explains why.
 
 **Dependencies:** US-02, M4/M5 claim workflow (status values).
 
@@ -180,6 +184,23 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 - **Given** I do not own the listing and I am not a moderator, **when** I request deletion, **then** the system rejects the action (`403`).
 
 **Dependencies:** US-02, ownership checks, deletion policy (see Section 8).
+
+## 6a. Validation Rules (implemented in PR #125 / #126)
+
+These rules follow the field definitions of `ItemCreate`, `ItemUpdate` and `deleteItem` in `api/openapi.yaml`.
+
+| Field | Rule | Source |
+| --- | --- | --- |
+| `title` | Required on create; non-empty after trimming; at most 120 characters (counted after trimming) | `ItemCreate.title.maxLength` |
+| `description` | Required on create; non-empty after trimming; at most 1000 characters (counted after trimming) | `ItemCreate.description.maxLength` |
+| `location` | Required on create; non-empty after trimming | `ItemCreate.required` |
+| `categoryId` | Integer; must be an active category. On update, re-sending the listing's current category is accepted even if it has been deactivated, because it is not a change | `ItemCreate.categoryId` |
+| `handoverPoint` | Required for `FOUND`; on update only allowed for `FOUND` listings | `ItemCreate.handoverPoint` |
+| `eventDate` | Optional; `YYYY-MM-DD` and a real calendar date (`format: date`) | `ItemCreate.eventDate` |
+| `status` (update) | Only `CLOSED` | `ItemUpdate.status` |
+| `reason` (delete) | String, at most 500 characters after trimming | `deleteItem` parameter `reason` |
+
+Text values are stored trimmed. A `400` response uses the OpenAPI `Error` schema with `code: VALIDATION_ERROR` and `details` as an array of strings, one per invalid field (for example `"title is required"`).
 
 ## 7. Requirements Traceability
 
@@ -197,11 +218,17 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 
 | # | Topic | Current OpenAPI | This document | Action / owner |
 | --- | --- | --- | --- | --- |
-| 1 | Handover point for found items | No field | Required `handoverPoint` when `type = FOUND` | Add to `ItemCreate`/`ItemUpdate` in the OpenAPI update PR (Aslıhan) |
+| 1 | Handover point for found items | `handoverPoint` in `ItemCreate`/`ItemUpdate`, required for `FOUND` | Same | **Resolved** in the OpenAPI contract |
 | 2 | Photo size limit | "To be agreed by the team"; JPEG/PNG assumed | 5 MB, JPEG/PNG (NFR-M2-03) | Team approval; then update the endpoint description |
-| 3 | Closing with an active claim | Not specified | Rejected unless status is `OPEN` | Confirm with M4 (Ceren) and M5 (Berra) |
-| 4 | Deletion policy | Owner or moderator, `204` | Hard delete after confirmation | Confirm whether listings with an active claim may be deleted |
+| 3 | Closing with an active claim | Only `OPEN` can be closed; `409` otherwise | Same (FR-M2-04 updated from `400` to `409`) | **Resolved** in the OpenAPI contract; inform M4 (Ceren) and M5 (Berra) |
+| 4 | Deletion policy | Owner or moderator, `204`; no `409` defined | Hard delete after confirmation; PR #126 returns `409` when a claim references the listing (a guard is technically needed because claims reference the listing) | **Open:** team decides the rule for listings with claims, then add the response to `deleteItem` |
 | 5 | New stories US-30-32 | - | Priorities/estimates proposed | Product Owner (İrem) approval |
+| 6 | `handoverPoint` sent for a `LOST` listing | "Not used for LOST listings" | Create ignores it; update returns `400` | **Open:** team decides whether create should also return `400` |
+| 7 | `eventDate` limits | Only `format: date` | Future dates are accepted; a stored date cannot be cleared (`null` returns `400`) | **Open:** team decides whether future dates are allowed and whether the date can be removed (`nullable`) |
+| 8 | Editing listings that are not `OPEN` | Not specified | Owner can still edit text fields of `CLAIM_PENDING`/`CLAIMED`/`RETURNED`/`CLOSED` listings | **Open:** confirm with M4 (Ceren) and M5 (Berra) |
+| 9 | Audit record when the owner deletes their own listing | Not specified | Only moderator removals are audited | **Open:** confirm with M5 (Berra) against NFR-M5-02 |
+| 10 | Status after handover | `RETURNED` | `RETURNED` (this document) | **Decided** in the Sprint 3 task distribution document (`CLAIMED` → `RETURNED`); `docs/srs/m5-admin.md` still says `CLOSED` and is to be aligned by M5 (Berra) |
+| 11 | Audit action names | Not specified | `ITEM_STATUS` (close), `ITEM_REMOVED` (moderator removal) | **Decided** in the Sprint 3 task distribution document (audit actions: CLAIM_DECISION, HANDOVER, ITEM_STATUS, ITEM_REMOVED, CATEGORY_CHANGE, ROLE_CHANGE, USER_SUSPEND) |
 
 The date (`eventDate`) is optional, as in the current OpenAPI contract; the Figma forms show it without a required marker.
 
