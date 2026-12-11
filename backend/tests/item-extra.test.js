@@ -23,6 +23,8 @@ describe('M2 listing management - extra cases', () => {
   const row = itemId => db.prepare('SELECT * FROM items WHERE id = ?').get(itemId);
   const auditCount = () => db.prepare('SELECT COUNT(*) AS n FROM audit_logs').get().n;
   const itemCount = () => db.prepare('SELECT COUNT(*) AS n FROM items').get().n;
+  const mailCount = () => db.prepare('SELECT COUNT(*) AS n FROM email_outbox').get().n;
+  const emailOf = (userId) => db.prepare('SELECT email FROM users WHERE id = ?').get(userId).email;
   const expectValidation = (res, ...messages) => {
     expect(res.body.code).toBe('VALIDATION_ERROR');
     expect(typeof res.body.message).toBe('string');
@@ -65,6 +67,27 @@ describe('M2 listing management - extra cases', () => {
       expectValidation(res, message);
       expect(row(id)).toBeDefined();
       expect(auditCount()).toBe(0);
+      expect(mailCount()).toBe(0);
+    });
+
+    test('queues exactly one e-mail to the listing owner with the reason', async () => {
+      await request(app).delete(`/api/v1/items/${id}?reason=Spam%20listing`).set(auth(modToken)).expect(204);
+      const mails = db.prepare('SELECT * FROM email_outbox').all();
+      expect(mails).toHaveLength(1);
+      expect(mails[0]).toMatchObject({ to_email: emailOf(owner.id), status: 'PENDING' });
+      expect(mails[0].body).toContain('Blue bag');
+      expect(mails[0].body).toContain('Reason: Spam listing');
+      expect(mails[0].body).not.toContain(emailOf(mod.id));
+    });
+
+    test('a failing mail queue does not undo the removal', async () => {
+      db.exec('DROP TABLE email_outbox');
+      const spy = jest.spyOn(console, 'error').mockImplementation(() => {});
+      await request(app).delete(`/api/v1/items/${id}?reason=Spam`).set(auth(modToken)).expect(204);
+      expect(row(id)).toBeUndefined();
+      expect(auditCount()).toBe(1);
+      expect(spy).toHaveBeenCalled();
+      spy.mockRestore();
     });
 
     test('checks the 500-character limit after trimming the reason', async () => {
@@ -75,6 +98,7 @@ describe('M2 listing management - extra cases', () => {
       const ownId = insertItem({ owner_id: mod.id });
       await request(app).delete(`/api/v1/items/${ownId}`).set(auth(modToken)).expect(204);
       expect(auditCount()).toBe(0);
+      expect(mailCount()).toBe(0);
     });
 
     test('still gets 409 when a claim references the listing', async () => {
@@ -83,6 +107,7 @@ describe('M2 listing management - extra cases', () => {
       await request(app).delete(`/api/v1/items/${id}?reason=Spam`).set(auth(modToken)).expect(409);
       expect(row(id)).toBeDefined();
       expect(auditCount()).toBe(0);
+      expect(mailCount()).toBe(0);
     });
 
     test('gets 404 for a missing listing', async () => {
@@ -102,6 +127,7 @@ describe('M2 listing management - extra cases', () => {
       await request(app).delete(`/api/v1/items/${id}?reason=Found%20it`).set(auth(ownerToken)).expect(204);
       expect(row(id)).toBeUndefined();
       expect(auditCount()).toBe(0);
+      expect(mailCount()).toBe(0);
     });
 
     test.each(['abc', '0', '-1', '1.5'])('returns 400 with details for the invalid id %s', async bad => {

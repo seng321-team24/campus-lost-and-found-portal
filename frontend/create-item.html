@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>İlan Ver — Campus Lost & Found</title>
+  <link rel="stylesheet" href="/items.css" />
+</head>
+<body>
+  <nav id="main-nav"></nav>
+  <main>
+    <h1>İlan Ver</h1>
+    <div class="panel">
+      <form id="item-form" novalidate>
+        <div class="field type-choice">
+          <label>İlan türü</label>
+          <label><input type="radio" name="type" value="LOST" checked /> Kaybettim</label>
+          <label><input type="radio" name="type" value="FOUND" /> Buldum</label>
+        </div>
+        <div class="field">
+          <label for="title">Başlık</label>
+          <input type="text" id="title" maxlength="120" required />
+          <div class="hint"><span id="title-count">0</span>/120</div>
+        </div>
+        <div class="field">
+          <label for="description">Açıklama</label>
+          <textarea id="description" maxlength="1000" required></textarea>
+          <div class="hint"><span id="description-count">0</span>/1000</div>
+        </div>
+        <div class="field">
+          <label for="category">Kategori</label>
+          <select id="category" required><option value="">Yükleniyor...</option></select>
+          <input type="number" id="category-id" min="1" placeholder="Kategori numarası" hidden />
+        </div>
+        <div class="field">
+          <label for="location" id="location-label">Kaybettiğiniz yer</label>
+          <input type="text" id="location" required />
+        </div>
+        <div class="field" id="handover-field" hidden>
+          <label for="handover">Teslim noktası</label>
+          <input type="text" id="handover" placeholder="Örn. Güvenlik ofisi" />
+          <div class="hint">Eşyayı bıraktığınız yer. Bulunan eşyalar için zorunludur.</div>
+        </div>
+        <div class="field">
+          <label for="event-date">Tarih (isteğe bağlı)</label>
+          <input type="date" id="event-date" />
+        </div>
+        <div class="field">
+          <label for="photo">Fotoğraf (isteğe bağlı)</label>
+          <input type="file" id="photo" accept="image/jpeg,image/png" />
+          <div class="hint">JPEG veya PNG, en fazla 5 MB.</div>
+          <img id="photo-preview" class="preview" alt="Seçilen fotoğraf" hidden />
+        </div>
+        <div id="msg" class="msg"></div>
+        <div class="actions">
+          <button type="submit" class="btn" id="submit-btn">İlanı yayınla</button>
+          <a href="/my-items.html" class="btn secondary">Vazgeç</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="/shared.js"></script>
+  <script src="/items-shared.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireLogin()) return;
+      const $ = (id) => document.getElementById(id);
+      const msg = $('msg');
+      const readCategory = await fillCategories($('category'), $('category-id'));
+
+      const selectedType = () => document.querySelector('input[name="type"]:checked').value;
+      function onTypeChange() {
+        const found = selectedType() === 'FOUND';
+        $('handover-field').hidden = !found;
+        $('location-label').textContent = found ? 'Bulduğunuz yer' : 'Kaybettiğiniz yer';
+      }
+      document.querySelectorAll('input[name="type"]').forEach((r) => r.addEventListener('change', onTypeChange));
+
+      for (const id of ['title', 'description']) {
+        $(id).addEventListener('input', () => { $(`${id}-count`).textContent = Array.from($(id).value.trim()).length; });
+      }
+
+      $('photo').addEventListener('change', () => {
+        const file = $('photo').files[0];
+        const problem = validatePhoto(file);
+        if (problem) { showMessages(msg, [problem]); $('photo').value = ''; $('photo-preview').hidden = true; return; }
+        msg.textContent = '';
+        if (file) { $('photo-preview').src = URL.createObjectURL(file); $('photo-preview').hidden = false; }
+      });
+
+      $('item-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const isFound = selectedType() === 'FOUND';
+        const values = {
+          type: selectedType(),
+          title: $('title').value.trim(),
+          description: $('description').value.trim(),
+          categoryId: readCategory(),
+          location: $('location').value.trim(),
+        };
+        if (isFound) values.handoverPoint = $('handover').value.trim();
+        if ($('event-date').value) values.eventDate = $('event-date').value;
+
+        const errors = validateItemForm(values, { isFound });
+        const photo = $('photo').files[0];
+        const photoProblem = validatePhoto(photo);
+        if (photoProblem) errors.push(photoProblem);
+        if (errors.length) { showMessages(msg, errors); return; }
+
+        $('submit-btn').disabled = true;
+        try {
+          const item = await api('/items', { method: 'POST', body: JSON.stringify(values) });
+          if (photo) {
+            try {
+              await uploadPhoto(item.id, photo);
+            } catch (err) {
+              // The listing exists; the photo can be added later from the edit page.
+              window.location.href = `/edit-item.html?id=${item.id}&photoError=${err.status || ''}`;
+              return;
+            }
+          }
+          window.location.href = '/my-items.html?created=1';
+        } catch (err) {
+          showMessages(msg, [friendlyError(err)]);
+          $('submit-btn').disabled = false;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
