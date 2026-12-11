@@ -203,7 +203,7 @@ module.exports = function items(db) {
       // SRS M5: the removal reason is stored in the audit log (NFR-M5-02: exactly one record).
       writeAudit(db, {
         actorId: user.id,
-        action: 'ITEM_REMOVE',
+        action: 'ITEM_REMOVED',
         targetType: 'ITEM',
         targetId: id,
         before: { status: item.status, ownerId: item.owner_id },

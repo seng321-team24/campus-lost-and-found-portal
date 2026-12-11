@@ -50,7 +50,7 @@ describe('M2 listing management - extra cases', () => {
       expect(row(id)).toBeUndefined();
       const logs = db.prepare('SELECT * FROM audit_logs').all();
       expect(logs).toHaveLength(1);
-      expect(logs[0]).toMatchObject({ actor_id: mod.id, action: 'ITEM_REMOVE', target_type: 'ITEM', target_id: id });
+      expect(logs[0]).toMatchObject({ actor_id: mod.id, action: 'ITEM_REMOVED', target_type: 'ITEM', target_id: id });
       expect(JSON.parse(logs[0].before_value)).toEqual({ status: 'OPEN', ownerId: owner.id });
       expect(JSON.parse(logs[0].after_value)).toEqual({ reason: 'Spam listing' });
     });
