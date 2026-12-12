@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Profilim — Campus Lost & Found</title>
+  <title>My Profile — Campus Lost & Found</title>
 </head>
 <body>
   <nav id="main-nav"></nav>
-  <h1>Profilim</h1>
-  <div id="profile-box">Yükleniyor...</div>
+  <h1>My Profile</h1>
+  <div id="profile-box">Loading...</div>
   <script src="/shared.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', async () => {
@@ -19,9 +19,9 @@
       try {
         const user = await api('/users/me');
         box.innerHTML = `
-          <p><strong>Ad Soyad:</strong> ${escapeHtml(user.fullName)}</p>
-          <p><strong>E-posta:</strong> ${escapeHtml(user.email)}</p>
-          <p><strong>Rol:</strong> ${escapeHtml(user.role)}</p>
+          <p><strong>Full Name:</strong> ${escapeHtml(user.fullName)}</p>
+          <p><strong>Email:</strong> ${escapeHtml(user.email)}</p>
+          <p><strong>Role:</strong> ${escapeHtml(user.role)}</p>
         `;
       } catch (err) {
         box.textContent = err.message;
