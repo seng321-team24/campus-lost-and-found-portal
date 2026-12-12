@@ -1,8 +1,8 @@
 # campus-lost-and-found-portal
 
-A web system where students and staff can post lost and found items, submit ownership claims, and track the outcome in one place. Developed by Team 24 for SENG 321 Software Engineering.
+A web system where students and staff can post lost and found items, submit ownership claims, and track the outcome in one place. Developed by Team 24 for SENG 321 / BM321 Software Engineering.
 
-> **Status: Sprint 2 (Requirements, Architecture & UI/UX Design).** This repository contains the Software Requirements Specification (SRS), Non-Functional Requirements (NFR), system architecture diagrams, OpenAPI contract (`v0.2.0`), and interactive Figma prototype links. Implementation begins in Sprint 3.
+> **Status: Sprint 3 (Working Minimum Viable Product, GitHub Actions CI & Unit Tests).** This repository includes the Node.js 20 + Express + SQLite REST API (`/api/v1`), web frontend (`frontend/`), automated unit and integration tests with >= 50% coverage, and full Sprint 1–3 engineering documentation.
 
 ## Problem
 
@@ -10,33 +10,78 @@ There is no shared place on campus for lost and found items. Announcements are s
 
 ## Solution
 
-A web portal with a simple flow: **post an item, submit a claim, approve it.**
+A web portal with a clear end-to-end flow: **register/login, publish a listing, submit an ownership claim, approve/reject, and record physical handover.**
 
-* Publish lost and found item listings, with search and filtering
-* Submit an ownership claim for a listing
-* Moderator/staff review of claims (approve or reject) and physical handover tracking
-* Track the status of each listing and claim with full audit logging
+* KVKK-compliant registration, JWT authentication (`Bearer` tokens), and role-based access control (`STUDENT`, `STAFF`, `MODERATOR`)
+* Lost and found item listings with search, multi-criteria filtering, pagination, and photo upload
+* Ownership claim submission, conflict prevention, and staff/moderator review
+* Physical item handover tracking (`CLAIMED` -> `RETURNED`) and immutable audit logging
+* Outbox-based email notifications with retry handling
 
-## Repository structure
+## How to Run Locally
+
+### Prerequisites
+* **Node.js 20 LTS** (pinned in `.nvmrc` and `backend/package.json` `engines`; `better-sqlite3` prebuilt binaries target Node 20)
+* **npm** (bundled with Node.js 20)
+
+### 1. Install Dependencies & Start the Server
+```bash
+cd backend
+npm install
+npm start
+```
+The server starts on `http://localhost:8080` (override with `PORT` environment variable):
+* **Frontend Web UI:** `http://localhost:8080/index.html`
+* **REST API Base URL:** `http://localhost:8080/api/v1`
+* **Health Check:** `http://localhost:8080/api/v1/health`
+
+### 2. Run Automated Tests & Code Coverage
+```bash
+cd backend
+npm test
+```
+Runs Jest + Supertest with code coverage enabled (`jest --coverage`), enforcing at least **50%** statement, line, and function coverage.
+
+### 3. Demo Accounts (Auto-Seeded on Empty Database)
+When `DEMO_SEED` is not set to `0`, starting the server automatically seeds the following accounts (all share password **`Passw0rd!`**):
+
+| Role | Email | Password |
+|---|---|---|
+| **MODERATOR** | `moderator@campus.edu` | `Passw0rd!` |
+| **STAFF** | `staff@campus.edu` | `Passw0rd!` |
+| **STUDENT** | `ayse@campus.edu` | `Passw0rd!` |
+| **STUDENT** | `mehmet@campus.edu` | `Passw0rd!` |
+
+### Known Limitations (Sprint 3)
+* **JWT Role / Suspension Propagation:** Role changes (`PATCH /api/v1/admin/users/{userId}`) and account suspensions take effect on new logins immediately, while an already-issued JWT remains valid until its 1-hour (`expiresIn: 3600`) expiration.
+* **Container Deployment:** A root `Dockerfile` is included; full container orchestration and PostgreSQL migration are scheduled for the Final release.
+
+## Repository Structure
 
 ```text
 .
-├── api/                     OpenAPI contract (api/openapi.yaml)
+├── .github/workflows/ci.yml # Automated GitHub Actions CI pipeline (Node 20)
+├── api/                     # OpenAPI specification (api/openapi.yaml)
+├── backend/
+│   ├── src/                 # Express app, SQLite DB, RBAC permissions, mappers & modules
+│   └── tests/               # Jest + Supertest unit and integration test suites
 ├── docs/
-│   ├── architecture/        C4 diagrams, ADRs, and deployment architecture
-│   ├── nfr/                 Non-functional requirements, metrics, and test strategy
-│   ├── srs/                 Main SRS (00-main.md) and module specifications (M1–M5)
-│   ├── ux/                  User flows (flows/), screen captures (screens/), and Figma links
-│   ├── git-flow.md          Branching and PR workflow policy
-│   ├── system-context-diagram.md
-│   └── team-roles-raci.md   Team roles and RACI matrix
-├── .github/                 Issue and pull request templates
-├── CONTRIBUTIONS.md         Individual contributions of each team member
-├── LICENSE                  MIT License
+│   ├── architecture/        # C4 diagrams, ADRs (including ADR-005), and UML alignment
+│   ├── nfr/                 # Non-functional requirements and OpenAPI lint report
+│   ├── process/             # Sprint 3 stand-up notes and retrospective
+│   ├── srs/                 # Main SRS (00-main.md) and module specifications (M1–M5)
+│   ├── testing/             # QA test plan, Sprint 3 test report, and coverage evidence
+│   └── ux/                  # User flows, screen captures, and Figma links
+├── frontend/                # HTML/JS client pages served statically by Express
+├── uploads/                 # Uploaded item photos (ignored by Git except .gitkeep)
+├── Dockerfile               # Node 20 container image definition
+├── .nvmrc                   # Node.js 20 version pin
+├── CONTRIBUTIONS.md         # Individual team member contributions
+├── LICENSE                  # MIT License
 └── README.md
 ```
 
-## Key documents
+## Key Documents
 
 * **Requirements & Architecture**
   * [Main SRS Document](docs/srs/00-main.md)
@@ -62,13 +107,11 @@ A web portal with a simple flow: **post an item, submit a claim, approve it.**
 
 ## Workflow
 
-We use a lightweight Git-Flow model:
+We follow a lightweight Git-Flow model (see [docs/git-flow.md](docs/git-flow.md)):
 
-* `main`: assessed and released versions only, tagged per sprint (`sprint-1`, `sprint-2`, ...)
-* `develop`: integrated work for the next release (default branch)
-* `feature/<issue-no>-<short-name>`: short-lived branch for one issue
-
-No direct pushes to `main` or `develop`. Every change starts with an issue, goes through a pull request, and needs at least one teammate's review. See [docs/git-flow.md](docs/git-flow.md) for the full rules.
+* `main`: released and tagged sprint milestones (`sprint-1`, `sprint-2`, `sprint-3`)
+* `develop`: active integration branch protected by required CI status checks
+* `feature/<issue-no>-<short-name>`: issue-scoped feature branches merged via peer-reviewed pull requests
 
 ## License
 
