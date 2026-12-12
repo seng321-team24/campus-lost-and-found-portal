@@ -59,24 +59,24 @@ async function renderNav() {
   }
 
   const links = [
-    '<a href="/index.html">İlanlar</a>',
+    '<a href="/index.html">Items</a>',
   ];
 
   if (user) {
-    links.push('<a href="/create-item.html">İlan Ver</a>');
-    links.push('<a href="/my-items.html">İlanlarım</a>');
-    links.push('<a href="/my-claims.html">Taleplerim</a>');
+    links.push('<a href="/create-item.html">Post Item</a>');
+    links.push('<a href="/my-items.html">My Items</a>');
+    links.push('<a href="/my-claims.html">My Claims</a>');
     if (user.role === 'STAFF' || user.role === 'MODERATOR') {
-      links.push('<a href="/staff-claims.html">Personel</a>');
+      links.push('<a href="/staff-claims.html">Staff</a>');
     }
     if (user.role === 'MODERATOR') {
       links.push('<a href="/admin.html">Admin</a>');
     }
-    links.push('<a href="/profile.html">Profil</a>');
-    links.push('<button type="button" id="logout-btn">Çıkış</button>');
+    links.push('<a href="/profile.html">Profile</a>');
+    links.push('<button type="button" id="logout-btn">Logout</button>');
   } else {
-    links.push('<a href="/login.html">Giriş</a>');
-    links.push('<a href="/register.html">Kayıt Ol</a>');
+    links.push('<a href="/login.html">Login</a>');
+    links.push('<a href="/register.html">Register</a>');
   }
 
   nav.innerHTML = links.join(' | ');
@@ -89,4 +89,4 @@ async function renderNav() {
   }
 }
 
-document.addEventListener('DOMContentLoaded', renderNav);
+document.addEventListener('DOMContentLoaded', renderNav);;
