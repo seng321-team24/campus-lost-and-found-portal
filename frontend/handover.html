@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff — Handover Record | Campus Lost &amp; Found</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fb; color: #1e293b; }
+    header { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header a { color: #cbd5e1; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    header a:hover, header a.active { color: #fff; font-weight: 600; }
+    main { max-width: 980px; margin: 28px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 16px; }
+    .meta { font-size: 13px; color: #64748b; margin: 4px 0 12px; }
+    .row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    input[type="text"] { flex: 1; min-width: 240px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+    button { background: #2563eb; color: #fff; border: none; border-radius: 6px; padding: 8px 16px; font-weight: 600; cursor: pointer; }
+    .banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    .banner.error { background: #fee2e2; color: #991b1b; }
+    .banner.info { background: #e0f2fe; color: #075985; }
+    .banner.success { background: #dcfce7; color: #166534; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Campus Lost &amp; Found — Staff Portal</strong>
+    <nav>
+      <a href="/index.html">Listings</a>
+      <a href="/staff-claims.html">Pending Claims</a>
+      <a href="/handover.html" class="active">Handover</a>
+      <a href="/audit-log.html">Audit Log</a>
+      <a href="/profile.html">Profile</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Physical Item Handover</h1>
+    <p class="meta">Complete physical handover for approved claims and transition items to RETURNED status.</p>
+    <div id="statusBanner"></div>
+    <div id="handoverContainer">Loading claimed items...</div>
+  </main>
+
+  <script src="/shared.js"></script>
+  <script>
+    async function requestApi(path, options = {}) {
+      if (typeof window.api === 'function') {
+        return window.api(path, options);
+      }
+      const token = localStorage.getItem('token');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`/api/v1${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function showBanner(type, text) {
+      const el = document.getElementById('statusBanner');
+      el.innerHTML = text ? `<div class="banner ${type}">${text}</div>` : '';
+    }
+
+    async function recordHandover(claimId) {
+      const input = document.getElementById(`receiver-${claimId}`);
+      const receiverName = input ? input.value.trim() : '';
+      if (!receiverName) {
+        showBanner('error', 'Receiver full name is required.');
+        return;
+      }
+      try {
+        showBanner('', '');
+        const result = await requestApi(`/claims/${claimId}/handover`, {
+          method: 'POST',
+          body: JSON.stringify({ receiverName }),
+        });
+        showBanner(
+          'success',
+          `Handover recorded for Claim #${claimId} to ${result.receiverName} at ${result.handedOverAt}.`
+        );
+        await loadClaimedItems();
+      } catch (err) {
+        showBanner('error', err.message);
+      }
+    }
+
+    async function loadClaimedItems() {
+      const container = document.getElementById('handoverContainer');
+      try {
+        const me = await requestApi('/users/me');
+        if (!['STAFF', 'MODERATOR'].includes(me.role)) {
+          showBanner('error', 'Access denied: STAFF or MODERATOR role is required.');
+          container.innerHTML = '';
+          return;
+        }
+
+        const itemsRes = await requestApi('/items?status=CLAIMED&pageSize=100');
+        const items = itemsRes.items || [];
+        if (items.length === 0) {
+          container.innerHTML = '<div class="banner info">No CLAIMED items awaiting physical handover.</div>';
+          return;
+        }
+
+        const cards = [];
+        for (const item of items) {
+          const claimsRes = await requestApi(`/items/${item.id}/claims`);
+          const claimsList = Array.isArray(claimsRes) ? claimsRes : (claimsRes.items || []);
+          const approved = claimsList.find((c) => c.status === 'APPROVED');
+          if (approved) {
+            cards.push(`
+              <div class="card">
+                <strong>Item #${item.id}: ${item.title}</strong>
+                <div class="meta">Handover Point: ${item.handoverPoint || 'N/A'} | Approved Claim #${approved.id} (Claimant ID: ${approved.claimantId})</div>
+                <div><strong>Decision Note:</strong> ${approved.decisionNote || 'None'}</div>
+                <div class="row">
+                  <input type="text" id="receiver-${approved.id}" maxlength="120" placeholder="Enter verified receiver full name" />
+                  <button onclick="recordHandover(${approved.id})">Complete Handover</button>
+                </div>
+              </div>
+            `);
+          }
+        }
+
+        container.innerHTML = cards.length > 0
+          ? cards.join('')
+          : '<div class="banner info">No approved claims awaiting handover.</div>';
+      } catch (err) {
+        showBanner('error', err.message);
+        container.innerHTML = '';
+      }
+    }
+
+    loadClaimedItems();
+  </script>
+</body>
+</html>

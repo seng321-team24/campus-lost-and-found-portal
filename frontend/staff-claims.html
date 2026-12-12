@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Staff — Pending Claims | Campus Lost &amp; Found</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f5f7fb; color: #1e293b; }
+    header { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header a { color: #cbd5e1; text-decoration: none; margin-left: 16px; font-size: 14px; }
+    header a:hover, header a.active { color: #fff; font-weight: 600; }
+    main { max-width: 980px; margin: 28px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; margin-bottom: 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .meta { font-size: 13px; color: #64748b; margin: 4px 0 12px; }
+    .claim-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-top: 10px; }
+    textarea { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 6px; margin-top: 8px; font-family: inherit; }
+    .actions { display: flex; gap: 10px; margin-top: 10px; }
+    button { border: none; border-radius: 6px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+    .btn-approve { background: #16a34a; color: #fff; }
+    .btn-reject { background: #dc2626; color: #fff; }
+    .banner { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    .banner.error { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .banner.info { background: #e0f2fe; color: #075985; border: 1px solid #bae6fd; }
+    .banner.success { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Campus Lost &amp; Found — Staff Portal</strong>
+    <nav>
+      <a href="/index.html">Listings</a>
+      <a href="/staff-claims.html" class="active">Pending Claims</a>
+      <a href="/handover.html">Handover</a>
+      <a href="/audit-log.html">Audit Log</a>
+      <a href="/profile.html">Profile</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Pending Ownership Claims</h1>
+    <p class="meta">Review pending ownership claims for FOUND items and record an approval or rejection decision.</p>
+    <div id="statusBanner"></div>
+    <div id="claimsContainer">Loading pending claims...</div>
+  </main>
+
+  <script src="/shared.js"></script>
+  <script>
+    async function requestApi(path, options = {}) {
+      if (typeof window.api === 'function') {
+        return window.api(path, options);
+      }
+      const token = localStorage.getItem('token');
+      const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const res = await fetch(`/api/v1${path}`, { ...options, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function showBanner(type, text) {
+      const el = document.getElementById('statusBanner');
+      el.innerHTML = text ? `<div class="banner ${type}">${text}</div>` : '';
+    }
+
+    async function submitDecision(claimId, decision) {
+      const noteEl = document.getElementById(`note-${claimId}`);
+      const note = noteEl ? noteEl.value.trim() : '';
+      if (decision === 'REJECTED' && !note) {
+        showBanner('error', 'A decision note is required when rejecting a claim.');
+        return;
+      }
+      try {
+        showBanner('', '');
+        await requestApi(`/claims/${claimId}/decision`, {
+          method: 'POST',
+          body: JSON.stringify({ decision, note: note || undefined }),
+        });
+        showBanner('success', `Claim #${claimId} has been ${decision}.`);
+        await loadPendingClaims();
+      } catch (err) {
+        showBanner('error', err.message);
+      }
+    }
+
+    async function loadPendingClaims() {
+      const container = document.getElementById('claimsContainer');
+      try {
+        const me = await requestApi('/users/me');
+        if (!['STAFF', 'MODERATOR'].includes(me.role)) {
+          showBanner('error', 'Access denied: STAFF or MODERATOR role is required.');
+          container.innerHTML = '';
+          return;
+        }
+
+        const itemsRes = await requestApi('/items?status=CLAIM_PENDING&pageSize=100');
+        const items = itemsRes.items || [];
+        if (items.length === 0) {
+          container.innerHTML = '<div class="banner info">No items currently have pending claims.</div>';
+          return;
+        }
+
+        const cards = [];
+        for (const item of items) {
+          const claimsRes = await requestApi(`/items/${item.id}/claims`);
+          const claimsList = Array.isArray(claimsRes) ? claimsRes : (claimsRes.items || []);
+          const pending = claimsList.filter((c) => c.status === 'PENDING');
+          for (const claim of pending) {
+            cards.push(`
+              <div class="card">
+                <strong>Item #${item.id}: ${item.title}</strong>
+                <div class="meta">Location: ${item.location} | Handover Point: ${item.handoverPoint || 'N/A'}</div>
+                <div class="claim-box">
+                  <div><strong>Claim #${claim.id}</strong> (Claimant ID: ${claim.claimantId})</div>
+                  <p><strong>Message:</strong> ${claim.message}</p>
+                  <p><strong>Proof:</strong> ${claim.proof || 'No additional proof provided'}</p>
+                  <label for="note-${claim.id}"><strong>Decision Note</strong> (required for rejection, max 500 chars):</label>
+                  <textarea id="note-${claim.id}" rows="2" maxlength="500" placeholder="Enter verification notes..."></textarea>
+                  <div class="actions">
+                    <button class="btn-approve" onclick="submitDecision(${claim.id}, 'APPROVED')">Approve Claim</button>
+                    <button class="btn-reject" onclick="submitDecision(${claim.id}, 'REJECTED')">Reject Claim</button>
+                  </div>
+                </div>
+              </div>
+            `);
+          }
+        }
+
+        container.innerHTML = cards.length > 0
+          ? cards.join('')
+          : '<div class="banner info">No pending claims found.</div>';
+      } catch (err) {
+        showBanner('error', err.message);
+        container.innerHTML = '';
+      }
+    }
+
+    loadPendingClaims();
+  </script>
+</body>
+</html>
