@@ -1,28 +1,28 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Admin Paneli — Campus Lost & Found</title>
+  <title>Admin Panel — Campus Lost & Found</title>
 </head>
 <body>
   <nav id="main-nav"></nav>
-  <h1>Admin Paneli (MODERATOR)</h1>
+  <h1>Admin Panel (MODERATOR)</h1>
   <div id="auth-error"></div>
   <div id="admin-content" style="display:none;">
-    <h2>Kullanıcı Yönetimi</h2>
+    <h2>User Management</h2>
     <table border="1" cellpadding="6">
-      <thead><tr><th>ID</th><th>Ad Soyad</th><th>E-posta</th><th>Rol</th><th>İşlem</th></tr></thead>
+      <thead><tr><th>ID</th><th>Full Name</th><th>Email</th><th>Role</th><th>Action</th></tr></thead>
       <tbody id="users-body"></tbody>
     </table>
 
-    <h2>Kategoriler</h2>
+    <h2>Categories</h2>
     <form id="cat-form">
-      <input type="text" id="cat-name" placeholder="Yeni kategori adı" required />
-      <button type="submit">Ekle</button>
+      <input type="text" id="cat-name" placeholder="New category name" required />
+      <button type="submit">Add</button>
     </form>
     <ul id="cat-list"></ul>
 
-    <h2>İlan Moderasyonu</h2>
+    <h2>Item Moderation</h2>
     <ul id="items-list"></ul>
   </div>
   <script src="/shared.js"></script>
@@ -33,7 +33,7 @@
       try {
         const me = await api('/users/me');
         if (me.role !== 'MODERATOR') {
-          errBox.textContent = 'Bu sayfaya erişim yetkiniz yok (MODERATOR gerekli).';
+          errBox.textContent = 'You do not have access to this page (MODERATOR required).';
           return;
         }
         content.style.display = 'block';
@@ -94,13 +94,13 @@
       const res = await api('/items?pageSize=20');
       document.getElementById('items-list').innerHTML = (res.items || []).map(it => `
         <li>#${escapeHtml(it.id)} ${escapeHtml(it.title)} (${escapeHtml(it.status)})
-          <button onclick="removeItem(${Number(it.id)})">Kaldır</button>
+          <button onclick="removeItem(${Number(it.id)})">Remove</button>
         </li>
       `).join('');
     }
 
     async function removeItem(itemId) {
-      const reason = prompt('Kaldırma sebebi:');
+      const reason = prompt('Reason for removal:');
       if (!reason) return;
       try {
         await api(`/items/${itemId}?reason=${encodeURIComponent(reason)}`, { method: 'DELETE' });
