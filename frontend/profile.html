@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Profilim — Campus Lost & Found</title>
+</head>
+<body>
+  <nav id="main-nav"></nav>
+  <h1>Profilim</h1>
+  <div id="profile-box">Yükleniyor...</div>
+  <script src="/shared.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const box = document.getElementById('profile-box');
+      if (!getToken()) {
+        window.location.href = '/login.html';
+        return;
+      }
+      try {
+        const user = await api('/users/me');
+        box.innerHTML = `
+          <p><strong>Ad Soyad:</strong> ${escapeHtml(user.fullName)}</p>
+          <p><strong>E-posta:</strong> ${escapeHtml(user.email)}</p>
+          <p><strong>Rol:</strong> ${escapeHtml(user.role)}</p>
+        `;
+      } catch (err) {
+        box.textContent = err.message;
+      }
+    });
+  </script>
+</body>
+</html>
