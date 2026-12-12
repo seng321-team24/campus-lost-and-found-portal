@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Kayıt Ol — Campus Lost & Found</title>
+  <title>Register — Campus Lost & Found</title>
 </head>
 <body>
   <nav id="main-nav"></nav>
-  <h1>Kayıt Ol</h1>
+  <h1>Register</h1>
   <form id="register-form">
-    <div><label>Ad Soyad: <input type="text" id="fullName" required /></label></div>
-    <div><label>E-posta: <input type="email" id="email" required /></label></div>
-    <div><label>Şifre (en az 8 karakter): <input type="password" id="password" minlength="8" required /></label></div>
-    <div><label><input type="checkbox" id="kvkkConsent" required /> KVKK metnini okudum ve onaylıyorum.</label></div>
-    <button type="submit">Kayıt Ol</button>
+    <div><label>Full Name: <input type="text" id="fullName" required /></label></div>
+    <div><label>Email: <input type="email" id="email" required /></label></div>
+    <div><label>Password (at least 8 characters): <input type="password" id="password" minlength="8" required /></label></div>
+    <div><label><input type="checkbox" id="kvkkConsent" required /> I have read and agree to the KVKK (Personal Data Protection) notice.</label></div>
+    <button type="submit">Register</button>
   </form>
   <p id="msg"></p>
   <script src="/shared.js"></script>
@@ -31,7 +31,7 @@
             kvkkConsent: document.getElementById('kvkkConsent').checked,
           }),
         });
-        msg.textContent = 'Kayıt başarılı! Giriş sayfasına yönlendiriliyorsunuz...';
+        msg.textContent = 'Registration successful! Redirecting to the login page...';
         setTimeout(() => (window.location.href = '/login.html'), 1000);
       } catch (err) {
         msg.textContent = err.message;
@@ -39,4 +39,5 @@
     });
   </script>
 </body>
+</html>
 </html>
