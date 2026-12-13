@@ -167,3 +167,22 @@ flowchart LR
 - Names (`ItemStatus`, `ItemType`, `itemId`, endpoints) match `api/openapi.yaml`.
 - Container names (Web UI, REST API, Database, Photo Storage) must match Aslıhan's C4 L1-L2 document; rename here if that document uses different names.
 - The found-item handover point (FR-M2-02) is not yet in the OpenAPI schema; see the open decisions in `docs/srs/m2-listings.md`.
+
+## 5. Mapping to the Sprint 3 code
+
+The diagrams above describe the logical design. In the code the whole M2 module is one file, `backend/src/items/index.js`, built from an Express router and small functions instead of separate controller, service and repository classes.
+
+| Logical component | Code |
+|---|---|
+| Listing Controller (`/items`, `/items/{itemId}`, `/users/me/items`) | `backend/src/items/index.js`: `POST /items`, `PUT /items/{itemId}`, `DELETE /items/{itemId}`, `GET /users/me/items`; all routes use the `authenticate` middleware |
+| Listing Service (validation, owner checks, status rules) | functions in the same file: a field validator that collects all errors in `details`, `getOwnedItem` (404 if missing, 403 if not the owner), and the edit lock (only `OPEN` listings can be edited or closed, otherwise 409) |
+| Photo Controller and Photo Service (`/items/{itemId}/photo`) | the same file (`POST /items/{itemId}/photo`): `multer` memory storage, JPEG and PNG only (415), at most 5 MB (413), the type is read from the first bytes of the file, the file gets a random name and is saved in `uploads/`, which `app.js` serves at `/uploads` |
+| Item Repository | prepared statements of `better-sqlite3` on the `items` table in `backend/src/db.js`; responses are built with `toItem` in `mappers.js` |
+| Moderator removal (M5, US-24) | `DELETE /items/{itemId}`: the owner deletes without a reason; another user needs the rule `removeAnyItem` from `permissions.js` and a `reason`; the audit record `ITEM_REMOVED` is written and the owner gets an e-mail through the mail queue |
+
+Behaviour that the diagrams do not show:
+
+- Closing a listing (`PUT` with `status: CLOSED`) writes the audit record `ITEM_STATUS`.
+- A listing that already has an ownership claim cannot be deleted (409).
+- `eventDate` cannot be in the future (campus date, Europe/Istanbul).
+- The public read endpoints `GET /items` and `GET /items/{itemId}` belong to the discovery module (M3), not to this file.
