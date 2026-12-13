@@ -309,8 +309,9 @@ module.exports = function items(db) {
     '/items/:id/photo',
     authenticate,
     (req, res, next) => {
-      // Ownership is checked before the upload is read.
+      // Ownership and the edit lock are checked before the upload is read.
       req.item = getOwnedItem(parseItemId(req.params.id), req.user.id);
+      if (req.item.status !== 'OPEN') throw E.conflict('Only open listings can be edited');
       next();
     },
     receiveFile,

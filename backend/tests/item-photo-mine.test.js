@@ -47,6 +47,15 @@ describe('M2 photo upload and my listings (US-09, US-10)', () => {
 
   // ------------------------------------------------------------ US-09
   describe('POST /api/v1/items/:id/photo', () => {
+    test.each(['CLAIM_PENDING', 'CLAIMED', 'RETURNED', 'CLOSED'])(
+      'returns 409 for a %s listing and stores no file', async status => {
+        const id = insertItem({ status });
+        const res = await upload(id, JPEG).expect(409);
+        expect(res.body.message).toBe('Only open listings can be edited');
+        expect(row(id).photo_url).toBeNull();
+        expect(filesInUploads()).toHaveLength(0);
+      });
+
     test('stores a JPEG under a random name and returns the updated listing', async () => {
       const id = insertItem();
       const res = await upload(id, JPEG, { filename: 'my wallet.jpg' }).expect(200);

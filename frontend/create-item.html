@@ -1,60 +1,60 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>İlan Ver — Campus Lost & Found</title>
+  <title>Post Item — Campus Lost & Found</title>
   <link rel="stylesheet" href="/items.css" />
 </head>
 <body>
   <nav id="main-nav"></nav>
   <main>
-    <h1>İlan Ver</h1>
+    <h1>Post Item</h1>
     <div class="panel">
       <form id="item-form" novalidate>
         <div class="field type-choice">
-          <label>İlan türü</label>
-          <label><input type="radio" name="type" value="LOST" checked /> Kaybettim</label>
-          <label><input type="radio" name="type" value="FOUND" /> Buldum</label>
+          <label>Listing type</label>
+          <label><input type="radio" name="type" value="LOST" checked /> I lost something</label>
+          <label><input type="radio" name="type" value="FOUND" /> I found something</label>
         </div>
         <div class="field">
-          <label for="title">Başlık</label>
+          <label for="title">Title</label>
           <input type="text" id="title" maxlength="120" required />
           <div class="hint"><span id="title-count">0</span>/120</div>
         </div>
         <div class="field">
-          <label for="description">Açıklama</label>
+          <label for="description">Description</label>
           <textarea id="description" maxlength="1000" required></textarea>
           <div class="hint"><span id="description-count">0</span>/1000</div>
         </div>
         <div class="field">
-          <label for="category">Kategori</label>
-          <select id="category" required><option value="">Yükleniyor...</option></select>
-          <input type="number" id="category-id" min="1" placeholder="Kategori numarası" hidden />
+          <label for="category">Category</label>
+          <select id="category" required><option value="">Loading...</option></select>
+          <input type="number" id="category-id" min="1" placeholder="Category ID" hidden />
         </div>
         <div class="field">
-          <label for="location" id="location-label">Kaybettiğiniz yer</label>
+          <label for="location" id="location-label">Where you lost it</label>
           <input type="text" id="location" required />
         </div>
         <div class="field" id="handover-field" hidden>
-          <label for="handover">Teslim noktası</label>
-          <input type="text" id="handover" placeholder="Örn. Güvenlik ofisi" />
-          <div class="hint">Eşyayı bıraktığınız yer. Bulunan eşyalar için zorunludur.</div>
+          <label for="handover">Handover point</label>
+          <input type="text" id="handover" placeholder="e.g. Security office" />
+          <div class="hint">Where you left the item. Required for found items.</div>
         </div>
         <div class="field">
-          <label for="event-date">Tarih (isteğe bağlı)</label>
+          <label for="event-date">Date (optional)</label>
           <input type="date" id="event-date" />
         </div>
         <div class="field">
-          <label for="photo">Fotoğraf (isteğe bağlı)</label>
+          <label for="photo">Photo (optional)</label>
           <input type="file" id="photo" accept="image/jpeg,image/png" />
           <div class="hint">JPEG veya PNG, en fazla 5 MB.</div>
-          <img id="photo-preview" class="preview" alt="Seçilen fotoğraf" hidden />
+          <img id="photo-preview" class="preview" alt="Selected photo" hidden />
         </div>
         <div id="msg" class="msg"></div>
         <div class="actions">
-          <button type="submit" class="btn" id="submit-btn">İlanı yayınla</button>
-          <a href="/my-items.html" class="btn secondary">Vazgeç</a>
+          <button type="submit" class="btn" id="submit-btn">Post listing</button>
+          <a href="/my-items.html" class="btn secondary">Cancel</a>
         </div>
       </form>
     </div>
@@ -65,6 +65,7 @@
     document.addEventListener('DOMContentLoaded', async () => {
       if (!requireLogin()) return;
       const $ = (id) => document.getElementById(id);
+      $('event-date').max = todayForDateInput();
       const msg = $('msg');
       const readCategory = await fillCategories($('category'), $('category-id'));
 
@@ -72,7 +73,7 @@
       function onTypeChange() {
         const found = selectedType() === 'FOUND';
         $('handover-field').hidden = !found;
-        $('location-label').textContent = found ? 'Bulduğunuz yer' : 'Kaybettiğiniz yer';
+        $('location-label').textContent = found ? 'Where you found it' : 'Where you lost it';
       }
       document.querySelectorAll('input[name="type"]').forEach((r) => r.addEventListener('change', onTypeChange));
 

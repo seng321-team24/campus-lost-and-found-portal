@@ -4,13 +4,13 @@
 const ITEM_LIMITS = { title: 120, description: 1000, photoBytes: 5 * 1024 * 1024 };
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
 
-const TYPE_LABELS = { LOST: 'Kayıp', FOUND: 'Bulundu' };
+const TYPE_LABELS = { LOST: 'Lost', FOUND: 'Found' };
 const STATUS_LABELS = {
-  OPEN: 'Açık',
-  CLAIM_PENDING: 'Talep bekliyor',
-  CLAIMED: 'Talep onaylandı',
-  RETURNED: 'Teslim edildi',
-  CLOSED: 'Kapatıldı',
+  OPEN: 'Open',
+  CLAIM_PENDING: 'Claim pending',
+  CLAIMED: 'Claimed',
+  RETURNED: 'Returned',
+  CLOSED: 'Closed',
 };
 
 function requireLogin() {
@@ -24,17 +24,17 @@ function requireLogin() {
 // api() keeps only the message, so the page explains the error code in Turkish.
 function friendlyError(err, context) {
   switch (err.status) {
-    case 400: return 'Bilgiler geçersiz. Zorunlu alanları ve uzunlukları kontrol edin.';
-    case 401: return 'Oturumunuz sona erdi. Lütfen tekrar giriş yapın.';
-    case 403: return 'Bu işlem için yetkiniz yok.';
-    case 404: return 'İlan bulunamadı.';
+    case 400: return 'Some details are invalid. Check the required fields and their lengths.';
+    case 401: return 'Your session has expired. Please log in again.';
+    case 403: return 'You are not allowed to do this.';
+    case 404: return 'Listing not found.';
     case 409:
-      return context === 'delete'
-        ? 'Bu ilan için sahiplik talebi olduğu için silinemiyor.'
-        : 'Sadece "Açık" durumundaki ilanlar kapatılabilir.';
-    case 413: return 'Fotoğraf 5 MB\'tan büyük olamaz.';
-    case 415: return 'Sadece JPEG veya PNG fotoğraf yüklenebilir.';
-    default: return err.message || 'Beklenmeyen bir hata oluştu.';
+      if (context === 'delete') return 'This listing has ownership claims, so it cannot be deleted.';
+      if (context === 'close') return 'Only Open listings can be closed.';
+      return 'Only Open listings can be edited.';
+    case 413: return 'The photo must be 5 MB or smaller.';
+    case 415: return 'Only JPEG or PNG photos can be uploaded.';
+    default: return err.message || 'An unexpected error occurred.';
   }
 }
 
@@ -42,20 +42,20 @@ function friendlyError(err, context) {
 function validateItemForm(values, { isFound }) {
   const errors = [];
   const len = (s) => Array.from(s).length;
-  if (!values.title) errors.push('Başlık zorunludur.');
-  else if (len(values.title) > ITEM_LIMITS.title) errors.push('Başlık en fazla 120 karakter olabilir.');
-  if (!values.description) errors.push('Açıklama zorunludur.');
-  else if (len(values.description) > ITEM_LIMITS.description) errors.push('Açıklama en fazla 1000 karakter olabilir.');
-  if (!values.location) errors.push('Konum zorunludur.');
-  if (!Number.isInteger(values.categoryId) || values.categoryId < 1) errors.push('Kategori seçin.');
-  if (isFound && !values.handoverPoint) errors.push('Bulunan eşyalar için teslim noktası zorunludur.');
+  if (!values.title) errors.push('Title is required.');
+  else if (len(values.title) > ITEM_LIMITS.title) errors.push('Title can be at most 120 characters.');
+  if (!values.description) errors.push('Description is required.');
+  else if (len(values.description) > ITEM_LIMITS.description) errors.push('Description can be at most 1000 characters.');
+  if (!values.location) errors.push('Location is required.');
+  if (!Number.isInteger(values.categoryId) || values.categoryId < 1) errors.push('Choose a category.');
+  if (isFound && !values.handoverPoint) errors.push('A handover point is required for found items.');
   return errors;
 }
 
 function validatePhoto(file) {
   if (!file) return null;
-  if (!PHOTO_TYPES.includes(file.type)) return 'Sadece JPEG veya PNG fotoğraf yüklenebilir.';
-  if (file.size > ITEM_LIMITS.photoBytes) return 'Fotoğraf 5 MB\'tan büyük olamaz.';
+  if (!PHOTO_TYPES.includes(file.type)) return 'Only JPEG or PNG photos can be uploaded.';
+  if (file.size > ITEM_LIMITS.photoBytes) return 'The photo must be 5 MB or smaller.';
   return null;
 }
 
@@ -70,12 +70,12 @@ async function uploadPhoto(itemId, file) {
 async function fillCategories(select, fallbackInput, selectedId) {
   try {
     const categories = await api('/categories');
-    select.innerHTML = '<option value="">Kategori seçin</option>' + categories
+    select.innerHTML = '<option value="">Choose a category</option>' + categories
       .map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`)
       .join('');
     if (selectedId && !categories.some((c) => c.id === selectedId)) {
       // The listing's category may have been deactivated; keep it selectable.
-      select.insertAdjacentHTML('beforeend', `<option value="${selectedId}">Mevcut kategori (#${selectedId})</option>`);
+      select.insertAdjacentHTML('beforeend', `<option value="${selectedId}">Current category (#${selectedId})</option>`);
     }
     if (selectedId) select.value = String(selectedId);
     return () => Number(select.value);
@@ -85,6 +85,13 @@ async function fillCategories(select, fallbackInput, selectedId) {
     if (selectedId) fallbackInput.value = selectedId;
     return () => Number(fallbackInput.value);
   }
+}
+
+// Today's date (YYYY-MM-DD) in the browser's time zone, used as the date
+// picker's maximum: a listing cannot have a future date (server returns 400).
+function todayForDateInput() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
 function showMessages(box, messages, kind = 'error') {

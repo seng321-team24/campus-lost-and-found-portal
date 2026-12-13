@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>İlanlarım — Campus Lost & Found</title>
+  <title>My Items — Campus Lost & Found</title>
   <link rel="stylesheet" href="/items.css" />
 </head>
 <body>
   <nav id="main-nav"></nav>
   <main>
-    <h1>İlanlarım</h1>
-    <p><a href="/create-item.html" class="btn">+ Yeni ilan ver</a></p>
+    <h1>My Items</h1>
+    <p><a href="/create-item.html" class="btn">+ Post a new item</a></p>
     <div id="msg" class="msg"></div>
-    <div id="list">Yükleniyor...</div>
+    <div id="list">Loading...</div>
   </main>
   <script src="/shared.js"></script>
   <script src="/items-shared.js"></script>
@@ -22,16 +22,19 @@
       const msg = document.getElementById('msg');
       const list = document.getElementById('list');
       const params = new URLSearchParams(window.location.search);
-      if (params.has('created')) showMessages(msg, ['İlanınız yayınlandı.'], 'ok');
-      if (params.has('deleted')) showMessages(msg, ['İlan silindi.'], 'ok');
+      if (params.has('created')) showMessages(msg, ['Your listing has been posted.'], 'ok');
+      if (params.has('deleted')) showMessages(msg, ['Listing deleted.'], 'ok');
 
       function card(item) {
         const photo = item.photoUrl
           ? `<img src="${escapeHtml(item.photoUrl)}" alt="" />`
-          : '<div class="no-photo">Fotoğraf yok</div>';
+          : '<div class="no-photo">No photo</div>';
         const date = item.eventDate ? ` · ${escapeHtml(item.eventDate)}` : '';
-        const closeBtn = item.status === 'OPEN'
-          ? `<button type="button" class="btn secondary" data-close="${item.id}">Kapat</button>` : '';
+        const isOpen = item.status === 'OPEN';
+        const closeBtn = isOpen
+          ? `<button type="button" class="btn secondary" data-close="${item.id}">Close</button>` : '';
+        // Only open listings can be edited (409 otherwise), so the button is shown only for them.
+        const editBtn = isOpen ? `<a class="btn" href="/edit-item.html?id=${item.id}">Edit</a>` : '';
         return `
           <div class="card">
             ${photo}
@@ -41,10 +44,10 @@
               <h2>${escapeHtml(item.title)}</h2>
               <div class="meta">${escapeHtml(item.location)}${date}</div>
               <div class="actions">
-                <a class="btn secondary" href="/item.html?id=${item.id}">Görüntüle</a>
-                <a class="btn" href="/edit-item.html?id=${item.id}">Düzenle</a>
+                <a class="btn secondary" href="/item.html?id=${item.id}">View</a>
+                ${editBtn}
                 ${closeBtn}
-                <button type="button" class="btn danger" data-delete="${item.id}">Sil</button>
+                <button type="button" class="btn danger" data-delete="${item.id}">Delete</button>
               </div>
             </div>
           </div>`;
@@ -55,7 +58,7 @@
           const items = await api('/users/me/items');
           list.innerHTML = items.length
             ? items.map(card).join('')
-            : '<div class="panel empty">Henüz ilanınız yok. <a href="/create-item.html">İlk ilanınızı verin.</a></div>';
+            : '<div class="panel empty">You have no listings yet. <a href="/create-item.html">Post your first item.</a></div>';
         } catch (err) {
           list.textContent = '';
           showMessages(msg, [friendlyError(err)]);
@@ -67,13 +70,13 @@
         const deleteId = e.target.dataset.delete;
         try {
           if (closeId) {
-            if (!confirm('İlanı kapatmak istediğinize emin misiniz? Kapatılan ilan tekrar açılamaz.')) return;
+            if (!confirm('Are you sure you want to close this listing? A closed listing cannot be reopened.')) return;
             await api(`/items/${closeId}`, { method: 'PUT', body: JSON.stringify({ status: 'CLOSED' }) });
-            showMessages(msg, ['İlan kapatıldı.'], 'ok');
+            showMessages(msg, ['Listing closed.'], 'ok');
           } else if (deleteId) {
-            if (!confirm('İlanı kalıcı olarak silmek istediğinize emin misiniz?')) return;
+            if (!confirm('Are you sure you want to delete this listing permanently?')) return;
             await api(`/items/${deleteId}`, { method: 'DELETE' });
-            showMessages(msg, ['İlan silindi.'], 'ok');
+            showMessages(msg, ['Listing deleted.'], 'ok');
           } else {
             return;
           }
