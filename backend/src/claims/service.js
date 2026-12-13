@@ -1,5 +1,6 @@
 const { E } = require('../errors');
 const { writeAudit } = require('../audit');
+const { can } = require('../permissions');
 
 const MAX_LEN = 500;
 
@@ -81,4 +82,22 @@ function notifyOwner(db, item) {
   }
 }
 
-module.exports = { createClaim, notifyOwner };
+// US-15/16: the logged-in user's own claims, newest first.
+function listMyClaims(db, user) {
+  return db
+    .prepare('SELECT * FROM claims WHERE claimant_id = ? ORDER BY created_at DESC, id DESC')
+    .all(user.id);
+}
+
+// US-17/18: only the listing owner, STAFF or MODERATOR may see the claims (message and proof are private).
+function listItemClaims(db, { itemId, user }) {
+  const id = parseId(itemId);
+  const item = db.prepare('SELECT * FROM items WHERE id = ?').get(id);
+  if (!item) throw E.notFound('Item not found');
+  if (item.owner_id !== user.id && !can(user.role, 'viewItemClaims')) throw E.forbidden();
+  return db
+    .prepare('SELECT * FROM claims WHERE item_id = ? ORDER BY created_at DESC, id DESC')
+    .all(id);
+}
+
+module.exports = { createClaim, notifyOwner, listMyClaims, listItemClaims };
