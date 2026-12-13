@@ -42,6 +42,8 @@ tags:
     description: Item categories used for classification and filtering
   - name: Claims
     description: Ownership claim requests and their review
+  - name: Admin
+    description: Moderator tools for user management and the audit log
 
 paths:
   /auth/register:
@@ -220,6 +222,96 @@ paths:
                   name: Wallets and cards
                 - id: 3
                   name: Keys
+
+    post:
+      tags: [Categories]
+      summary: Create a category (moderator)
+      description: >
+        Backlog: US-25 (FR-M5-05). Only a moderator can create categories (403
+        otherwise). The name is trimmed and must not be empty or longer than 50
+        characters (400). A name that already exists, ignoring letter case,
+        returns 409. A new category is active. Every successful change writes
+        one audit record (CATEGORY_CHANGE, target CATEGORY).
+      operationId: createCategory
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+            example:
+              name: Bags
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 6
+                name: Bags
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /categories/{categoryId}:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Categories]
+      summary: Rename or deactivate a category (moderator)
+      description: >
+        Backlog: US-25 (FR-M5-05). Only a moderator can change categories (403
+        otherwise). Send name, active or both. An empty body or a value of the
+        wrong type returns 400, an unknown category returns 404 and a name that
+        already belongs to another category (ignoring letter case) returns 409.
+        Setting active to false hides the category from GET /categories;
+        existing listings keep it. A request that changes nothing succeeds and
+        writes no audit record; every real change writes one (CATEGORY_CHANGE,
+        target CATEGORY) with the values before and after.
+      operationId: updateCategory
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdate'
+            example:
+              name: Bags and luggage
+      responses:
+        '200':
+          description: Category after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 6
+                name: Bags and luggage
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /items:
     get:
@@ -667,6 +759,226 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /claims/{claimId}/handover:
+    parameters:
+      - name: claimId
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [Claims]
+      summary: Record the handover of an item (staff or moderator)
+      description: >
+        Backlog: US-22 (FR-M5-02). Only staff or a moderator can record a
+        handover (403 otherwise). receiverName is required (400) and at most
+        120 characters. The claim must exist (404) and must be APPROVED; a
+        claim in any other state, or one whose handover is already recorded,
+        returns 409. The listing status changes from CLAIMED to RETURNED in the
+        same transaction and one audit record (HANDOVER, target CLAIM) is
+        written. The listing owner receives an e-mail when someone else records
+        the handover.
+      operationId: recordHandover
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverCreate'
+            example:
+              receiverName: Ayse Demir
+      responses:
+        '201':
+          description: Handover recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handover'
+              example:
+                id: 3
+                claimId: 15
+                receiverName: Ayse Demir
+                handedOverAt: '2026-12-10T12:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List all users (moderator)
+      description: >
+        Backlog: US-26 (FR-M5-06). Only a moderator can list users (403
+        otherwise). Newest first. Password hashes are never returned.
+      operationId: listUsers
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All users, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+              example:
+                - id: 9
+                  fullName: Mehmet Demo
+                  email: mehmet@campus.edu
+                  role: STUDENT
+                  createdAt: '2026-11-05T09:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Admin]
+      summary: Change the role of a user or suspend a user (moderator)
+      description: >
+        Backlog: US-26 (FR-M5-06). Only a moderator can use this (403
+        otherwise). Send role, suspended or both. An empty body, an unknown
+        role or a suspended value that is not a boolean returns 400, and an
+        unknown user returns 404. A moderator cannot change their own role to
+        anything other than MODERATOR or suspend their own account (400). A
+        suspended user cannot log in (403 on login). Every role change writes
+        one audit record (ROLE_CHANGE, target USER) and every change of the
+        suspended state writes one (USER_SUSPEND, target USER). Known
+        limitation: a role change or suspension takes effect for a token that
+        is already issued only after that token expires (1 hour).
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+            example:
+              role: STAFF
+      responses:
+        '200':
+          description: User after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 9
+                fullName: Mehmet Demo
+                email: mehmet@campus.edu
+                role: STAFF
+                createdAt: '2026-11-05T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Read the audit log (moderator)
+      description: >
+        Backlog: US-27 (FR-M5-07). Only a moderator can read the log (403
+        otherwise). Newest first, with page and pageSize (default 20, at most
+        100). The records can only be read: there is no endpoint to change or
+        delete them. Every important action writes exactly one record. The
+        action values in use are CLAIM_DECISION, HANDOVER, ITEM_STATUS,
+        ITEM_REMOVED, CATEGORY_CHANGE, ROLE_CHANGE and USER_SUSPEND; the target
+        types are CLAIM, ITEM, CATEGORY and USER. A from date later than the to
+        date returns 400.
+      operationId: listAuditLogs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: actorId
+          in: query
+          description: Only records written by this user
+          schema:
+            type: integer
+        - name: action
+          in: query
+          description: Only records with this action, for example HANDOVER
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: First day to include (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Last day to include (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: One page of audit records, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+              example:
+                items:
+                  - id: 31
+                    actorId: 2
+                    action: HANDOVER
+                    targetType: CLAIM
+                    targetId: 15
+                    beforeValue:
+                      status: APPROVED
+                      itemStatus: CLAIMED
+                    afterValue:
+                      status: RETURNED
+                      receiverName: Ayse Demir
+                    createdAt: '2026-12-10T12:30:00Z'
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -924,6 +1236,107 @@ components:
           type: string
           maxLength: 500
           description: Required when decision is REJECTED
+
+    CategoryCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 50
+          description: Category name; leading and trailing spaces are removed
+
+    CategoryUpdate:
+      type: object
+      description: At least one of name and active must be sent.
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        active:
+          type: boolean
+          description: false hides the category from the public category list
+
+    HandoverCreate:
+      type: object
+      required: [receiverName]
+      properties:
+        receiverName:
+          type: string
+          maxLength: 120
+          description: Name of the person who received the item
+
+    Handover:
+      type: object
+      required: [id, claimId, receiverName, handedOverAt]
+      properties:
+        id:
+          type: integer
+        claimId:
+          type: integer
+        receiverName:
+          type: string
+        handedOverAt:
+          type: string
+          format: date-time
+
+    UserUpdate:
+      type: object
+      description: At least one of role and suspended must be sent.
+      properties:
+        role:
+          $ref: '#/components/schemas/UserRole'
+        suspended:
+          type: boolean
+          description: true blocks login for this user
+
+    AuditLog:
+      type: object
+      required: [id, actorId, action, targetType, targetId, createdAt]
+      properties:
+        id:
+          type: integer
+        actorId:
+          type: integer
+          description: User who performed the action
+        action:
+          type: string
+          description: >
+            CLAIM_DECISION, HANDOVER, ITEM_STATUS, ITEM_REMOVED,
+            CATEGORY_CHANGE, ROLE_CHANGE or USER_SUSPEND
+        targetType:
+          type: string
+          description: CLAIM, ITEM, CATEGORY or USER
+        targetId:
+          type: integer
+        beforeValue:
+          type: object
+          nullable: true
+          description: State before the action (null for a creation)
+          additionalProperties: true
+        afterValue:
+          type: object
+          nullable: true
+          description: State after the action
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+
+    AuditLogPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
 
     Error:
       type: object
