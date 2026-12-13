@@ -1,10 +1,10 @@
 # Architecture – Module M3: Discovery and Notification
 
 **Project:** Campus Lost and Found Portal | **Team:** Team 24
-**Module owner:** Aslıhan Kaçmaz (K3) | **Sprint:** 2 | **Status:** Draft for review
+**Module owner:** Aslıhan Kaçmaz (K3) | **Sprint:** 3 | **Status:** Synchronised with the code (Sprint 3)
 **Related:** `docs/architecture/c4-context-container.md` (C4 L1 and L2), `docs/architecture/adr.md`, `api/openapi.yaml`
 
-All diagrams are Mermaid so that they render on GitHub and keep a readable history. Names of classes and fields follow the OpenAPI draft.
+All diagrams are Mermaid so that they render on GitHub and keep a readable history. Names of classes and fields follow the OpenAPI contract.
 
 ## 1. Sequence diagram: search and filter listings
 
@@ -190,3 +190,16 @@ flowchart LR
 | ListingRepository, CategoryRepository | Database access | NFR-M3-01 |
 | NotificationService | Receives events from M4 and M5, creates messages for the registered address, queues them, retries failures | FR-M3-07, FR-M3-08 |
 | EmailAdapter | Sends one message through the e-mail provider | FR-M3-07 |
+
+## 5. Mapping to the Sprint 3 code
+
+The diagrams above describe the logical design. In the code the module is small and uses plain functions instead of one class per box:
+
+| Logical component | Code |
+|---|---|
+| ListingController, SearchService, ListingRepository | `backend/src/discovery/index.js`: `GET /items` and `GET /items/{itemId}`; criteria are validated in the route, SQL runs through `better-sqlite3`, responses are built with `mappers.js` |
+| CategoryController, CategoryService, CategoryRepository | `backend/src/discovery/index.js` (`GET /categories`) and `backend/src/discovery/categories.js` (`POST /categories`, `PATCH /categories/{categoryId}`, role rule `manageCategories` from `permissions.js`, audit record through `audit.js`) |
+| NotificationService, EmailAdapter | `backend/src/mail/index.js`: messages are written to the `email_outbox` table and sent by `processOutbox` through `nodemailer` (ADR-004) |
+| Claim component (M4), Moderation and handover component (M5) | `backend/src/claims/`, `backend/src/moderation/` |
+
+Category creation and renaming (US-25, FR-M5-05) are implemented in the discovery module because categories are owned by M3. The M5 diagram refers to them as the "Admin Component".
