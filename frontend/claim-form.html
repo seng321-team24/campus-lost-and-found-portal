@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim an item – Campus Lost and Found Portal</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2430; --muted:#5b6675; --line:#d9dee5; --brand:#1f5fbf; --ok:#1a7f4b; --warn:#a15c00; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14181d; --card:#1d232b; --text:#e8ecf1; --muted:#9aa6b4; --line:#33404e; --brand:#6fa3f0; --ok:#52c28a; --warn:#e0a24a; --bad:#f28b82; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter,system-ui,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  nav { display:flex; gap:16px; padding:14px 24px; background:var(--card); border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  nav a { color:var(--brand); text-decoration:none; font-weight:600; }
+  main { max-width:880px; margin:24px auto; padding:0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:16px; }
+  h1 { font-size:24px; margin:0 0 16px; } h2 { font-size:18px; margin:0 0 8px; }
+  label { display:block; font-weight:600; margin:14px 0 6px; }
+  textarea { width:100%; min-height:90px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); font:inherit; }
+  button, .btn { background:var(--brand); color:#fff; border:0; border-radius:8px; padding:10px 18px; font:inherit; font-weight:600; cursor:pointer; text-decoration:none; display:inline-block; }
+  button[disabled] { opacity:.5; cursor:not-allowed; }
+  .muted { color:var(--muted); font-size:14px; } .count { float:right; color:var(--muted); font-size:13px; }
+  .msg { padding:12px; border-radius:8px; margin:12px 0; } .msg.error { background:rgba(179,38,30,.12); color:var(--bad); } .msg.success { background:rgba(26,127,75,.12); color:var(--ok); } .msg.info { background:rgba(31,95,191,.1); color:var(--brand); }
+  .badge { display:inline-block; padding:2px 10px; border-radius:99px; font-size:13px; font-weight:700; }
+  .PENDING { background:rgba(161,92,0,.15); color:var(--warn); } .APPROVED { background:rgba(26,127,75,.15); color:var(--ok); } .REJECTED { background:rgba(179,38,30,.15); color:var(--bad); }
+  .row { display:flex; justify-content:space-between; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+  dl { margin:8px 0 0; } dt { font-weight:600; font-size:13px; color:var(--muted); margin-top:8px; } dd { margin:2px 0 0; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<nav><a href="index.html">Listings</a><a href="my-claims.html">My claims</a><a href="my-items.html">My listings</a><a href="login.html">Log in</a></nav>
+<main>
+  <h1>Claim this item</h1>
+  <div id="status"></div>
+  <section class="card" id="itemCard" hidden></section>
+  <form class="card" id="claimForm" hidden>
+    <label for="message">Why is this item yours? <span class="count" id="msgCount">0/500</span></label>
+    <textarea id="message" maxlength="500" required placeholder="Describe the item and when and where you lost it."></textarea>
+    <label for="proof">Distinguishing details (optional) <span class="count" id="proofCount">0/500</span></label>
+    <textarea id="proof" maxlength="500" placeholder="Something only the owner would know: marks, contents, colour, brand."></textarea>
+    <p class="muted">Only the listing owner and campus staff can read your answers. Do not write your phone number or other private data here.</p>
+    <button type="submit" id="submitBtn">Submit claim</button>
+  </form>
+</main>
+<script>
+  // Small helper used by this page only. Token key "token" is the team convention (localStorage).
+  const API = "/api/v1";
+  function el(tag, attrs, ...children) {
+    const e = document.createElement(tag);
+    Object.entries(attrs || {}).forEach(([k, v]) => { if (k === "class") e.className = v; else if (k === "href") e.setAttribute("href", v); else e[k] = v; });
+    children.flat().forEach((c) => e.append(c && c.nodeType ? c : document.createTextNode(c == null ? "" : String(c))));
+    return e;
+  }
+  function show(box, kind, text) { box.replaceChildren(el("div", { class: "msg " + kind }, text)); }
+  function fmtDate(iso) { return iso ? new Date(iso).toLocaleString() : ""; }
+  async function call(path, options = {}) {
+    const token = localStorage.getItem("token");
+    const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch(API + path, Object.assign({}, options, { headers }));
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* empty body */ }
+    if (!res.ok) { const err = new Error((data && data.message) || "Request failed"); err.status = res.status; err.code = data && data.code; throw err; }
+    return data;
+  }
+  function needLogin(box) {
+    box.replaceChildren(el("div", { class: "msg info" }, "Please ", el("a", { href: "login.html" }, "log in"), " first."));
+  }
+</script>
+<script>
+  const status = document.getElementById("status");
+  const itemCard = document.getElementById("itemCard");
+  const form = document.getElementById("claimForm");
+  const itemId = new URLSearchParams(location.search).get("itemId");
+
+  function counter(inputId, outId) {
+    const input = document.getElementById(inputId), out = document.getElementById(outId);
+    const update = () => { out.textContent = input.value.length + "/500"; };
+    input.addEventListener("input", update); update();
+  }
+  counter("message", "msgCount"); counter("proof", "proofCount");
+
+  async function init() {
+    if (!itemId) { show(status, "error", "No listing selected. Open a listing and use the claim link."); return; }
+    if (!localStorage.getItem("token")) { needLogin(status); }
+    try {
+      const item = await call("/items/" + encodeURIComponent(itemId));
+      itemCard.replaceChildren(
+        el("h2", {}, item.title),
+        el("p", { class: "muted" }, item.type + " · " + item.status),
+        el("dl", {},
+          el("dt", {}, "Where it was found"), el("dd", {}, item.location),
+          item.handoverPoint ? [el("dt", {}, "Hand-over point"), el("dd", {}, item.handoverPoint)] : []
+        )
+      );
+      itemCard.hidden = false;
+      form.hidden = false;
+      if (item.type !== "FOUND" || item.status !== "OPEN") {
+        document.getElementById("submitBtn").disabled = true;
+        show(status, "info", "This listing cannot be claimed right now (it must be a found item that is still open).");
+      }
+    } catch (e) {
+      show(status, "error", e.status === 404 ? "This listing does not exist." : e.message);
+    }
+  }
+
+  form.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    if (!localStorage.getItem("token")) { needLogin(status); return; }
+    const btn = document.getElementById("submitBtn");
+    btn.disabled = true;
+    const body = { message: document.getElementById("message").value.trim() };
+    const proof = document.getElementById("proof").value.trim();
+    if (proof) body.proof = proof;
+    try {
+      await call("/items/" + encodeURIComponent(itemId) + "/claims", { method: "POST", body: JSON.stringify(body) });
+      form.hidden = true;
+      status.replaceChildren(el("div", { class: "msg success" }, "Your claim was sent and is waiting for review. ", el("a", { href: "my-claims.html" }, "See my claims")));
+    } catch (e) {
+      const text = { 401: "Please log in again.", 403: "You cannot claim your own listing.", 404: "This listing no longer exists.", 409: "You cannot claim this listing: you may have claimed it already, or it is no longer open." }[e.status] || e.message;
+      show(status, "error", text);
+      btn.disabled = false;
+    }
+  });
+  init();
+</script>
+</body>
+</html>
