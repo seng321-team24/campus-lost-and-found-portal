@@ -102,6 +102,7 @@ classDiagram
         OPEN
         CLAIM_PENDING
         CLAIMED
+        RETURNED
         CLOSED
     }
     class ClaimStatus {
@@ -142,8 +143,9 @@ stateDiagram-v2
         OPEN --> CLAIM_PENDING: claim submitted
         CLAIM_PENDING --> CLAIMED: claim approved
         CLAIM_PENDING --> OPEN: claim rejected
-        CLAIMED --> CLOSED: handover recorded
-        OPEN --> CLOSED: listing closed or removed
+        CLAIMED --> RETURNED: handover recorded
+        RETURNED --> [*]
+        OPEN --> CLOSED: owner closes the listing
         CLOSED --> [*]
     }
 ```

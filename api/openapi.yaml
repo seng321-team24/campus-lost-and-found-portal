@@ -48,7 +48,12 @@ paths:
     post:
       tags: [Auth]
       summary: Register a new user
-      description: 'Backlog: US-01. The system validates the data before creating the account.'
+      description: >
+        Backlog: US-01. The system validates the data before creating the
+        account. kvkkConsent must be true (consent to the processing of
+        personal data); a missing or false value returns 400. An e-mail
+        address that is already registered returns 409. The new user always
+        gets the role STUDENT.
       operationId: registerUser
       requestBody:
         required: true
@@ -60,6 +65,7 @@ paths:
               fullName: Ayse Yilmaz
               email: ayse@university.edu.tr
               password: S3cure-pass
+              kvkkConsent: true
       responses:
         '201':
           description: User created
@@ -380,7 +386,13 @@ paths:
     put:
       tags: [Items]
       summary: Update a listing (listing owner only)
-      description: 'Backlog: "Create and manage" listing features. Proposal 6.1: basic listing management.'
+      description: >
+        Backlog: "Create and manage" listing features. Proposal 6.1: basic
+        listing management. The only status value accepted in this request is
+        CLOSED (another value returns 400), and a listing can be closed only
+        while its status is OPEN (409 otherwise, for example while a claim is
+        pending). The other statuses are set by the claim and handover
+        operations.
       operationId: updateItem
       security:
         - bearerAuth: []
@@ -419,6 +431,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       tags: [Items]
       summary: Delete a listing (listing owner or moderator)
@@ -428,9 +442,22 @@ paths:
       operationId: deleteItem
       security:
         - bearerAuth: []
+      parameters:
+        - name: reason
+          in: query
+          required: false
+          description: >
+            Reason for the removal. The listing owner can delete without a
+            reason. A moderator who deletes another user's listing must give a
+            reason (400 otherwise); other users get 403.
+          schema:
+            type: string
+            maxLength: 500
       responses:
         '204':
           description: Listing deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -532,8 +559,11 @@ paths:
       tags: [Claims]
       summary: Submit an ownership claim for a listing
       description: >
-        Proposal 6.1: submitting ownership claim requests. A user cannot claim
-        their own listing or a listing that is not open.
+        Proposal 6.1: submitting ownership claim requests. Claims are accepted
+        only for FOUND listings in status OPEN. A user cannot claim their own
+        listing (403). The request returns 409 when the listing is not a FOUND
+        listing in status OPEN, or when the same user already submitted a
+        claim for this listing.
       operationId: createClaim
       security:
         - bearerAuth: []
@@ -565,6 +595,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -579,11 +611,15 @@ paths:
           type: integer
     post:
       tags: [Claims]
-      summary: Accept or reject a claim (listing owner or moderator)
+      summary: Accept or reject a claim (staff or moderator)
       description: >
-        Proposal 6.1: reviewing claim requests. Accepting a claim sets the
-        listing status to CLAIMED. Physical handover happens outside the
-        platform. The system does not verify ownership automatically.
+        Proposal 6.1: reviewing claim requests. Only staff or a moderator can
+        decide; the listing owner cannot (403). Accepting a claim sets the
+        listing status to CLAIMED, rejecting it sets the listing status back
+        to OPEN. When the decision is REJECTED, note is required (400
+        otherwise). A claim that is not PENDING returns 409. Physical handover
+        happens outside the platform. The system does not verify ownership
+        automatically.
       operationId: decideClaim
       security:
         - bearerAuth: []
@@ -663,7 +699,7 @@ components:
 
     RegisterRequest:
       type: object
-      required: [fullName, email, password]
+      required: [fullName, email, password, kvkkConsent]
       properties:
         fullName:
           type: string
@@ -674,6 +710,11 @@ components:
           type: string
           format: password
           minLength: 8
+        kvkkConsent:
+          type: boolean
+          description: >
+            Consent to the processing of personal data (KVKK). Must be true,
+            otherwise the request is rejected with 400.
 
     LoginRequest:
       type: object
@@ -777,7 +818,12 @@ components:
           type: string
           format: date
         status:
-          $ref: '#/components/schemas/ItemStatus'
+          type: string
+          enum: [CLOSED]
+          description: >
+            Only CLOSED is accepted, and only while the listing status is
+            OPEN. Another value returns 400; closing in another state returns
+            409.
 
     Item:
       allOf:
@@ -861,9 +907,15 @@ components:
         note:
           type: string
           maxLength: 500
+          description: Required when decision is REJECTED
 
     Error:
       type: object
+      description: >
+        Body of every error response. The code field is one of
+        VALIDATION_ERROR (400), UNAUTHORIZED (401), FORBIDDEN (403),
+        NOT_FOUND (404), CONFLICT (409), PAYLOAD_TOO_LARGE (413),
+        UNSUPPORTED_MEDIA_TYPE (415) or INTERNAL_ERROR (500).
       required: [code, message]
       properties:
         code:

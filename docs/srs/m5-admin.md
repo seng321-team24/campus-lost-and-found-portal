@@ -18,8 +18,7 @@ After a claim is approved, staff record the handover: to whom the item was given
 *Endpoint:* `POST /claims/{claimId}/handover` **(proposed)**.
  
 ### `FR-M5-03`: Listing Status Update
-The listing status follows the claim process: `OPEN` → `CLAIM_PENDING` (claim submitted) → `CLAIMED` (claim approved) → `CLOSED` (handover recorded). A rejected claim sets the listing back to `OPEN`. Status values are the `ItemStatus` values of the OpenAPI contract.  
-*Endpoint:* status is changed by the decision and handover operations; `GET /items/{itemId}` returns the current status.
+The listing status follows the claim process: `OPEN` → `CLAIM_PENDING` (claim submitted) → `CLAIMED` (claim approved) → `RETURNED` (handover recorded). A rejected claim sets the listing back to `OPEN`. `CLOSED` is set only when the listing owner closes an `OPEN` listing. Status values are the `ItemStatus` values of the OpenAPI contract.
  
 ### `FR-M5-04`: Removal of Inappropriate Listings (Moderation)
 An administrator can remove a listing that violates the rules. A removal reason is mandatory and is stored in the audit log.  
@@ -133,7 +132,7 @@ Then I get 403 Forbidden.
 ```gherkin
 Given a claim is APPROVED
 When I enter the receiver name and confirm the handover
-Then a handover record with my id and the time is saved and the listing becomes CLOSED.
+Then a handover record with my id and the time is saved and the listing becomes RETURNED.
  
 Given a claim is not APPROVED
 When I try to record a handover
@@ -143,7 +142,7 @@ Then I get 409 Conflict.
 ### `US-23`: See Updated Listing Status
 * **As a** user  
 * **I want to** see the current status of a listing  
-* **So that** I know whether it is open, pending, claimed or closed.  
+* **So that** I know whether it is open, pending, claimed, returned or closed. 
 * **Priority:** Medium  
 * **Effort:** 3 Story Points  
 * **Dependencies:** US-21, US-22  
@@ -151,7 +150,7 @@ Then I get 409 Conflict.
 ```gherkin
 Given a claim was approved
 When I open the listing
-Then the status shows CLAIMED, and after the handover it shows CLOSED.
+Then the status shows CLAIMED, and after the handover it shows RETURNED.
 ```
  
 ### `US-24`: Remove an Inappropriate Listing
