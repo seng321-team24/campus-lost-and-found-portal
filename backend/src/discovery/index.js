@@ -174,6 +174,9 @@ module.exports = (db) => {
     }
   });
 
+  // US-25: create, rename and deactivate categories (moderator only)
+  router.use(require('./categories')(db));
+
   return router;
 };
 
