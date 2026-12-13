@@ -19,5 +19,16 @@ module.exports = (db) => {
     res.status(201).json(toClaim(claim));
   });
 
+  // GET /users/me/claims  (US-15, 16)
+  router.get('/users/me/claims', authenticate, (req, res) => {
+    res.json(service.listMyClaims(db, req.user).map(toClaim));
+  });
+
+  // GET /items/{id}/claims  (US-17, 18)
+  router.get('/items/:id/claims', authenticate, (req, res) => {
+    const rows = service.listItemClaims(db, { itemId: req.params.id, user: req.user });
+    res.json(rows.map(toClaim));
+  });
+
   return router;
 };
