@@ -15,7 +15,7 @@ function createApp(db) {
     api.use(require('./auth/admin-users')(db));        // K1
     // api.use(require('./items')(db));       // K2
     // api.use(require('./discovery')(db));   // K3
-    // api.use(require('./claims')(db));      // K4
+     api.use(require('./claims')(db));      // K4
      api.use(require('./moderation')(db)); 
 
     // Bilinmeyen API yolu: HER ZAMAN modul satirlarinin ALTINDA kalsin
