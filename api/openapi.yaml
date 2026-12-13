@@ -388,11 +388,12 @@ paths:
       summary: Update a listing (listing owner only)
       description: >
         Backlog: "Create and manage" listing features. Proposal 6.1: basic
-        listing management. The only status value accepted in this request is
-        CLOSED (another value returns 400), and a listing can be closed only
-        while its status is OPEN (409 otherwise, for example while a claim is
-        pending). The other statuses are set by the claim and handover
-        operations.
+        listing management. A listing can be edited or closed only while its
+        status is OPEN; in any other status (for example while a claim is
+        pending) the request returns 409, so the details a staff member
+        approved cannot change. The only status value accepted in this request
+        is CLOSED (another value returns 400). The other statuses are set by
+        the claim and handover operations.
       operationId: updateItem
       security:
         - bearerAuth: []
@@ -438,7 +439,8 @@ paths:
       summary: Delete a listing (listing owner or moderator)
       description: >
         Backlog: "Create and manage" listing features. Proposal 6.1 and
-        section 3: moderators remove inappropriate or misleading listings.
+        section 3: moderators remove inappropriate or misleading listings. A
+        listing that has ownership claims cannot be deleted (409).
       operationId: deleteItem
       security:
         - bearerAuth: []
@@ -464,6 +466,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /items/{itemId}/photo:
     parameters:
@@ -790,13 +794,16 @@ components:
           type: string
           description: >
             Where the finder left the item, for example the security office
-            (FR-M2-02, US-04). Required when type is FOUND; not used for LOST
-            listings. OpenAPI 3.0 cannot express this condition, so the server
-            checks it and returns 400 if it is missing.
+            (FR-M2-02, US-04). Required when type is FOUND; OpenAPI 3.0 cannot
+            express this condition, so the server checks it and returns 400 if
+            it is missing. For a LOST listing the field is not used: if it is
+            sent on create it is ignored (not stored, no error).
         eventDate:
           type: string
           format: date
-          description: Approximate date the item was lost or found
+          description: >
+            Approximate date the item was lost or found. Must not be in the
+            future (campus date, Europe/Istanbul); a future date returns 400.
 
     ItemUpdate:
       type: object
@@ -813,10 +820,16 @@ components:
           type: string
         handoverPoint:
           type: string
-          description: Where the finder left the item (only for FOUND listings)
+          description: >
+            Where the finder left the item (only for FOUND listings). Sending
+            it in an update of a LOST listing returns 400 (unlike create, where
+            it is ignored).
         eventDate:
           type: string
           format: date
+          description: >
+            Must not be in the future (400). The date cannot be cleared once
+            set.
         status:
           type: string
           enum: [CLOSED]

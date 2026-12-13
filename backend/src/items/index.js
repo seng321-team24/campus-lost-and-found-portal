@@ -53,6 +53,21 @@ function validDate(value) {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 const DATE_ERROR = 'eventDate must be a valid date in YYYY-MM-DD format';
+const FUTURE_DATE_ERROR = 'eventDate must not be in the future';
+
+// Team decision (M2): an item cannot be lost or found in the future. "Today"
+// is the campus date (Europe/Istanbul), so a listing created just after
+// midnight in Ankara is not rejected while UTC is still on the previous day.
+function todayOnCampus() {
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+}
+
+// Adds the matching message for an invalid or future eventDate; returns true if usable.
+function checkEventDate(v, value) {
+  if (!validDate(value)) { v.fail(DATE_ERROR); return false; }
+  if (value > todayOnCampus()) { v.fail(FUTURE_DATE_ERROR); return false; }
+  return true;
+}
 
 function parseItemId(value) {
   const id = Number(value);
@@ -85,7 +100,7 @@ module.exports = function items(db) {
     // handoverPoint is required for FOUND. For LOST, OpenAPI says it is "not
     // used", so it is ignored and not stored (open team decision: ignore or 400).
     const handover = type === 'FOUND' ? v.text(handoverPoint, 'handoverPoint') : null;
-    if (eventDate !== undefined && !validDate(eventDate)) v.fail(DATE_ERROR);
+    if (eventDate !== undefined) checkEventDate(v, eventDate);
     if (categoryId === undefined) v.fail('categoryId is required');
     else if (!Number.isSafeInteger(categoryId)) v.fail('categoryId must be an integer');
     else if (!activeCategory.get(categoryId)) v.fail('categoryId must refer to an active category');
@@ -139,17 +154,17 @@ module.exports = function items(db) {
       if (item.type !== 'FOUND') v.fail('handoverPoint is only allowed for FOUND listings');
       else next.handover_point = v.text(handoverPoint, 'handoverPoint');
     }
-    if (eventDate !== undefined) {
-      if (!validDate(eventDate)) v.fail(DATE_ERROR);
-      else next.event_date = eventDate;
-    }
+    if (eventDate !== undefined && checkEventDate(v, eventDate)) next.event_date = eventDate;
     if (status !== undefined && status !== 'CLOSED') v.fail('status must be CLOSED');
     v.check();
 
-    if (status === 'CLOSED') {
-      if (item.status !== 'OPEN') throw E.conflict('Only open listings can be closed');
-      next.status = 'CLOSED';
+    // Team decision (M2): once a claim is made the listing is locked, so the
+    // details a staff member approved cannot change afterwards. Field errors
+    // (400) are still reported first.
+    if (item.status !== 'OPEN') {
+      throw E.conflict(status === 'CLOSED' ? 'Only open listings can be closed' : 'Only open listings can be edited');
     }
+    if (status === 'CLOSED') next.status = 'CLOSED';
 
     saveItem.run({ id, ...next });
     if (status === 'CLOSED') {
@@ -195,8 +210,8 @@ module.exports = function items(db) {
     if (!isOwner && !reason) {
       throw E.badRequest(INVALID, ["reason is required to remove another user's listing"]);
     }
-    // Not in the OpenAPI contract yet (SRS M2 open decision 4); also prevents
-    // a foreign-key error because claims reference the listing.
+    // OpenAPI deleteItem 409 (team decision); also prevents a foreign-key
+    // error because claims reference the listing.
     if (findClaim.get(id)) throw E.conflict('Listings with ownership claims cannot be deleted');
 
     if (!isOwner) {
