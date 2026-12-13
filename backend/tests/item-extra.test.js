@@ -3,6 +3,14 @@ const { createApp } = require('../src/app');
 const { createDb } = require('../src/db');
 const { makeUser } = require('./helpers');
 
+// Dates relative to the campus calendar (Europe/Istanbul), as in items/index.js.
+const campusToday = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
+const campusTomorrow = () => {
+  const d = new Date(campusToday() + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
 // Extra M2 checks for PR #125 / #126 (m2-fixes.patch).
 // Contract: api/openapi.yaml (ItemCreate, ItemUpdate, deleteItem, Error),
 // docs/srs/m2-listings.md, src/permissions.js (removeAnyItem), src/audit.js.
@@ -199,10 +207,21 @@ describe('M2 listing management - extra cases', () => {
       expect(row(res.body.id).event_date).toBeNull();
     });
 
-    test.each(['2024-02-29', '2026-12-31', '2000-01-01'])('accepts the valid date %s', async eventDate => {
+    test.each(['2024-02-29', '2000-01-01'])('accepts the valid date %s', async eventDate => {
       const res = await post({ ...base(), eventDate }).expect(201);
       expect(res.body.eventDate).toBe(eventDate);
     });
+
+    test("accepts today's campus date", async () => {
+      const res = await post({ ...base(), eventDate: campusToday() }).expect(201);
+      expect(res.body.eventDate).toBe(campusToday());
+    });
+
+    test.each([['tomorrow', campusTomorrow], ['a later year', () => '2999-01-01']])(
+      'rejects a date in the future (%s) without inserting', async (_, date) => {
+        expectValidation(await post({ ...base(), eventDate: date() }).expect(400), 'eventDate must not be in the future');
+        expect(itemCount()).toBe(1);
+      });
 
     test.each([
       ['2023-02-29'], ['2026-04-31'], ['2026-13-01'], ['2026-1-5'], ['05.01.2026'],
@@ -291,6 +310,34 @@ describe('M2 listing management - extra cases', () => {
           expectValidation(await put(id, { eventDate }).expect(400), 'eventDate must be a valid date in YYYY-MM-DD format');
           expect(row(id).event_date).toBe('2026-01-01');
         });
+
+      test('rejects a future date and keeps the stored date', async () => {
+        db.prepare('UPDATE items SET event_date = ? WHERE id = ?').run('2026-01-01', id);
+        expectValidation(await put(id, { eventDate: campusTomorrow() }).expect(400), 'eventDate must not be in the future');
+        expect(row(id).event_date).toBe('2026-01-01');
+      });
+    });
+
+    describe('only OPEN listings can be edited', () => {
+      test.each(['CLAIM_PENDING', 'CLAIMED', 'RETURNED', 'CLOSED'])(
+        'returns 409 and changes nothing for a %s listing', async status => {
+          db.prepare('UPDATE items SET status = ? WHERE id = ?').run(status, id);
+          const before = row(id);
+          const res = await put(id, { title: 'Changed title', location: 'Cafeteria' }).expect(409);
+          expect(res.body.message).toBe('Only open listings can be edited');
+          expect(row(id)).toEqual(before);
+        });
+
+      test('still reports field errors (400) before the lock (409)', async () => {
+        db.prepare("UPDATE items SET status = 'CLAIMED' WHERE id = ?").run(id);
+        await put(id, { title: ' ' }).expect(400);
+      });
+
+      test('a non-owner still gets 403, not 409', async () => {
+        db.prepare("UPDATE items SET status = 'CLAIMED' WHERE id = ?").run(id);
+        const { token } = makeUser(db, 'STUDENT');
+        await put(id, { title: 'Changed title' }, token).expect(403);
+      });
     });
 
     describe('status and order of checks', () => {
