@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Listing - Campus Lost and Found Portal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, Arial, sans-serif; background: #f4f6fa; color: #1f2937; }
+    header { background: #1e3a5f; color: #fff; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    header a, header button { color: #fff; text-decoration: none; margin-left: 14px; background: none; border: 0; font: inherit; cursor: pointer; }
+    header .brand { font-weight: 700; font-size: 18px; margin-left: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 20px; }
+    .back { display: inline-block; margin-bottom: 14px; color: #2563eb; text-decoration: none; }
+    .panel { background: #fff; border-radius: 8px; padding: 22px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+    .panel h1 { margin: 0 0 10px; font-size: 24px; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; margin-right: 6px; }
+    .badge.LOST { background: #fee2e2; color: #991b1b; }
+    .badge.FOUND { background: #dcfce7; color: #166534; }
+    .badge.status { background: #e2e8f0; color: #334155; }
+    .photo { max-width: 100%; max-height: 360px; border-radius: 8px; margin: 14px 0; display: block; }
+    dl { display: grid; grid-template-columns: 150px 1fr; gap: 8px 14px; margin: 18px 0; }
+    dt { font-weight: 600; color: #475569; }
+    dd { margin: 0; }
+    .desc { white-space: pre-wrap; }
+    .btn { display: inline-block; padding: 10px 18px; border-radius: 6px; background: #2563eb; color: #fff; text-decoration: none; }
+    .note { padding: 10px 14px; background: #eef2ff; border-radius: 6px; color: #3730a3; }
+    .error { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="index.html">Campus Lost and Found</a>
+    <nav id="nav"></nav>
+  </header>
+
+  <main>
+    <a class="back" href="index.html">&larr; Back to listings</a>
+    <div class="panel" id="panel">Loading...</div>
+  </main>
+
+  <script>
+    var API = '/api/v1';
+
+    function $(id) { return document.getElementById(id); }
+
+    function renderNav() {
+      var nav = $('nav');
+      nav.textContent = '';
+      var token = null;
+      try { token = localStorage.getItem('token'); } catch (e) { token = null; }
+      function link(text, href) {
+        var a = document.createElement('a');
+        a.textContent = text;
+        a.href = href;
+        nav.appendChild(a);
+      }
+      link('Listings', 'index.html');
+      if (token) {
+        var out = document.createElement('button');
+        out.type = 'button';
+        out.textContent = 'Log out';
+        out.addEventListener('click', function () {
+          try { localStorage.removeItem('token'); } catch (e) { /* ignore */ }
+          renderNav();
+        });
+        nav.appendChild(out);
+      } else {
+        link('Log in', 'login.html');
+        link('Register', 'register.html');
+      }
+    }
+
+    function request(path) {
+      return fetch(API + path).then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) { var err = new Error(body.message || 'Request failed'); err.status = res.status; throw err; }
+          return body;
+        });
+      });
+    }
+
+    function badge(text, cls) {
+      var span = document.createElement('span');
+      span.className = 'badge ' + cls;
+      span.textContent = text;
+      return span;
+    }
+
+    function row(list, label, value) {
+      if (!value) return;
+      var dt = document.createElement('dt');
+      dt.textContent = label;
+      var dd = document.createElement('dd');
+      dd.textContent = value;
+      list.appendChild(dt);
+      list.appendChild(dd);
+    }
+
+    function show(item, categoryName) {
+      var panel = $('panel');
+      panel.textContent = '';
+      document.title = item.title + ' - Campus Lost and Found Portal';
+
+      var title = document.createElement('h1');
+      title.textContent = item.title;
+      panel.appendChild(title);
+      panel.appendChild(badge(item.type, item.type));
+      panel.appendChild(badge(item.status.replace('_', ' '), 'status'));
+
+      if (item.photoUrl) {
+        var img = document.createElement('img');
+        img.className = 'photo';
+        img.alt = 'Photo of ' + item.title;
+        img.src = item.photoUrl;
+        panel.appendChild(img);
+      }
+
+      var desc = document.createElement('p');
+      desc.className = 'desc';
+      desc.textContent = item.description;
+      panel.appendChild(desc);
+
+      var list = document.createElement('dl');
+      row(list, 'Category', categoryName);
+      row(list, 'Location', item.location);
+      row(list, item.type === 'FOUND' ? 'Date found' : 'Date lost', item.eventDate);
+      row(list, 'Hand-over point', item.handoverPoint);
+      row(list, 'Listed on', item.createdAt ? item.createdAt.slice(0, 10) : '');
+      panel.appendChild(list);
+
+      if (item.type === 'FOUND' && item.status === 'OPEN') {
+        var claim = document.createElement('a');
+        claim.className = 'btn';
+        claim.textContent = 'Claim this item';
+        claim.href = 'claim-form.html?itemId=' + encodeURIComponent(item.id);
+        panel.appendChild(claim);
+      } else {
+        var note = document.createElement('div');
+        note.className = 'note';
+        note.textContent = item.type === 'LOST'
+          ? 'This is a lost-item listing. If you found this item, create a found listing or contact the hand-over point.'
+          : 'This item can no longer be claimed (status: ' + item.status.replace('_', ' ') + ').';
+        panel.appendChild(note);
+      }
+    }
+
+    function fail(message) {
+      var panel = $('panel');
+      panel.textContent = '';
+      var p = document.createElement('p');
+      p.className = 'error';
+      p.textContent = message;
+      panel.appendChild(p);
+    }
+
+    renderNav();
+    var id = new URLSearchParams(window.location.search).get('id');
+    if (!id) {
+      fail('No listing selected.');
+    } else {
+      request('/items/' + encodeURIComponent(id)).then(function (item) {
+        return request('/categories').then(function (list) {
+          var match = list.filter(function (c) { return c.id === item.categoryId; })[0];
+          show(item, match ? match.name : '');
+        }, function () { show(item, ''); });
+      }).catch(function (err) {
+        fail(err.status === 404 ? 'This listing does not exist.' : err.message);
+      });
+    }
+  </script>
+</body>
+</html>
