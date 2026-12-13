@@ -214,3 +214,17 @@ flowchart LR
 | Audit Component | Write and read append-only audit records | FR-M5-07 |
 | Permission Checker | Single place for role rules | NFR-M5-01, NFR-M5-03 |
 | Notification Component | Send e-mail about decisions | FR-M5-01 |
+
+### Mapping to the Sprint 3 code
+
+| Component | Code |
+|---|---|
+| Moderation Component | `backend/src/moderation/index.js` (claim decision, `decide.js`) |
+| Handover Component | `backend/src/moderation/index.js` (`POST /claims/{claimId}/handover`) |
+| Admin Component, categories | `backend/src/discovery/categories.js` (`POST /categories`, `PATCH /categories/{categoryId}`) |
+| Admin Component, users | `backend/src/auth/admin-users.js` (`GET /admin/users`, `PATCH /admin/users/{userId}`) |
+| Audit Component | `backend/src/audit.js` (write) and `backend/src/moderation/index.js` (`GET /admin/audit-logs`) |
+| Permission Checker | `backend/src/permissions.js` (the only place with role rules) |
+| Notification Component | `backend/src/mail/index.js` |
+
+The Admin Component is therefore split over the modules that own the data (M1 users, M3 categories). All of its routes use `permissions.js` and write audit records through `audit.js`.

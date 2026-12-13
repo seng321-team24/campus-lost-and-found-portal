@@ -1,7 +1,7 @@
 # C4 Model – Level 1 (System Context) and Level 2 (Containers)
 
 **Project:** Campus Lost and Found Portal | **Team:** Team 24
-**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** 2 | **Status:** Draft for review
+**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** 3 | **Status:** Synchronised with the code (Sprint 3)
 **Consistent with:** `docs/system-context-diagram.md` (updated in the same sprint), `docs/architecture/adr.md`, `api/openapi.yaml`. Level 3 diagrams of each module are in `docs/architecture/mX-uml.md`.
 
 Diagrams are Mermaid flowcharts that follow the C4 notation (person, software system, container, external system).
@@ -42,10 +42,10 @@ flowchart TB
     AD["Administrator<br/>[Person]"]
     MAIL["E-mail provider<br/>[External system]"]
     subgraph SYS["Campus Lost and Found Portal [Software system]"]
-        WEB["Web application<br/>[Container: responsive web UI]<br/>Screens for all modules"]
-        API["REST API<br/>[Container: application]<br/>Business logic, authentication,<br/>authorisation, notifications"]
-        DB[("Database<br/>[Container: relational database]<br/>Users, listings, categories,<br/>claims, audit log, notification queue")]
-        FS["File storage<br/>[Container: file store]<br/>Item photos"]
+        WEB["Web application<br/>[Container: plain HTML and JavaScript]<br/>Screens for all modules, served by the REST API"]
+        API["REST API<br/>[Container: Node.js 20, Express 4]<br/>Modular monolith: auth, items, discovery,<br/>claims, moderation, mail"]
+        DB[("Database<br/>[Container: SQLite file]<br/>Users, listings, categories,<br/>claims, audit log, e-mail outbox")]
+        FS["File storage<br/>[Container: local uploads folder]<br/>Item photos"]
     end
     U -->|"uses (HTTPS)"| WEB
     ST -->|"uses (HTTPS)"| WEB
@@ -59,11 +59,11 @@ flowchart TB
 
 | Container | Responsibility | Technology | Decision |
 |---|---|---|---|
-| Web application | Responsive screens for all modules (list, search, detail, claim, staff and admin screens) | Not decided yet, runs in the browser | ADR-001 |
-| REST API | Implements `api/openapi.yaml`, validates requests, checks roles, creates and queues notifications | Not decided yet, layered (controller, service, repository) | ADR-001, ADR-002 |
-| Database | Stores users, listings, categories, claims, audit log and notification queue | Relational database | ADR-001 |
-| File storage | Stores item photos (JPEG or PNG, at most 5 MB); the database holds only `photoUrl` | File store, size limit enforced by the API | ADR-003 |
-| E-mail provider | Delivers e-mails sent by the API | External SMTP service | ADR-004 |
+| Web application | Screens for all modules (list, search, detail, claim, staff and admin screens) | Plain HTML and JavaScript (`fetch`) in the `frontend/` folder, shared code in `frontend/shared.js`; served as static files by the REST API | ADR-001, ADR-005 |
+| REST API | Implements `api/openapi.yaml` under `/api/v1`, validates requests, checks roles, writes audit records, queues e-mails | Node.js 20, Express 4. One router per module: `auth` (with `admin-users`), `items`, `discovery`, `claims`, `moderation`, `mail`. Shared files: `app.js`, `db.js`, `errors.js`, `mappers.js`, `audit.js`, `permissions.js` | ADR-001, ADR-002, ADR-005 |
+| Database | Stores users, listings, categories, claims, handovers, audit log and e-mail outbox | SQLite through `better-sqlite3` (one file, no database server) | ADR-001, ADR-005 |
+| File storage | Stores item photos (JPEG or PNG, at most 5 MB); the database holds only `photoUrl` | Local `uploads/` folder written with `multer` and served at `/uploads` | ADR-003, ADR-005 |
+| E-mail provider | Delivers e-mails sent by the API | SMTP through `nodemailer`; messages are first written to the `email_outbox` table and sent by `processOutbox` | ADR-004 |
 
 ## 3. Differences from the Sprint 1 context diagram
 
@@ -76,5 +76,6 @@ The Sprint 1 diagram showed file storage as an external node and listed e-mail n
 
 ## 4. Open points
 
-- Programming language and framework are not decided. This is the next architecture decision (ADR-005) and must be made before Sprint 3 starts.
-- Role names in the OpenAPI draft (STUDENT, STAFF, MODERATOR) must be aligned with User, Staff officer and Administrator.
+- Role names: the code and the OpenAPI contract use STUDENT, STAFF and MODERATOR. In this document "User" is STUDENT, "Staff officer" is STAFF and "Administrator" is MODERATOR (the role with the `manageUsers`, `manageCategories`, `viewAuditLog` and `removeAnyItem` rules in `permissions.js`).
+- PostgreSQL instead of SQLite stays possible for the final delivery because the database code is separate from the routers (ADR-005).
+- The claims module (`backend/src/claims`) is added by a separate pull request; this diagram shows it because it is part of the agreed architecture.
