@@ -142,12 +142,12 @@ This matrix maps Functional Requirements (FR) to User Stories (US), OpenAPI Endp
 | **FR-M4-05** | Claim Status Tracking | US-13 | `GET /users/me/claims` | Integration Test |
 | **FR-M4-06** | Claim Listing for Owner | US-12 | `GET /items/{itemId}/claims` | Authorization Test |
 | **FR-M5-01** | Staff Claim Decision | US-20, US-21 | `GET /items/{itemId}/claims`, `POST /claims/{claimId}/decision` | STAFF Role RBAC Test |
-| **FR-M5-02** | Handover Record | US-22 | `POST /claims/{claimId}/handover` *(proposed — OpenAPI change needed)* | Audit State Test |
+| **FR-M5-02** | Handover Record | US-22 | `POST /claims/{claimId}/handover` | Audit State Test |
 | **FR-M5-03** | Status Transition (Closed) | US-23 | `GET /items/{itemId}` *(updated via decision & handover)* | Lifecycle State Test |
 | **FR-M5-04** | Moderation | US-24 | `DELETE /items/{itemId}` | MODERATOR Role Authorization Test |
-| **FR-M5-05** | Category Management | US-25 | `POST /categories`, `PATCH /categories/{categoryId}` *(proposed — OpenAPI change needed)* | Admin CRUD Test |
-| **FR-M5-06** | User Role Management | US-26 | `GET /admin/users`, `PATCH /admin/users/{userId}` *(proposed — OpenAPI change needed)* | Security Privilege Test |
-| **FR-M5-07** | System Audit Log | US-27 | `GET /admin/audit-logs` *(proposed — OpenAPI change needed)* | Data Immutability Test |
+| **FR-M5-05** | Category Management | US-25 | `POST /categories`, `PATCH /categories/{categoryId}` | Admin CRUD Test |
+| **FR-M5-06** | User Role Management | US-26 | `GET /admin/users`, `PATCH /admin/users/{userId}` | Security Privilege Test |
+| **FR-M5-07** | System Audit Log | US-27 | `GET /admin/audit-logs` | Data Immutability Test |
 
 ---
 
