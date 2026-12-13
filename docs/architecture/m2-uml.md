@@ -85,7 +85,7 @@ sequenceDiagram
 
 ## 2. State Diagram - Listing Status (`ItemStatus`)
 
-Values are taken exactly from `ItemStatus` in `api/openapi.yaml`: `OPEN`, `CLAIM_PENDING`, `CLAIMED`, `CLOSED`. The listing type (`LOST` / `FOUND`) is a separate field (`ItemType`) and does not change.
+Values are taken exactly from `ItemStatus` in `api/openapi.yaml`: `OPEN`, `CLAIM_PENDING`, `CLAIMED`, `RETURNED`, `CLOSED`. The listing type (`LOST` / `FOUND`) is a separate field (`ItemType`) and does not change.
 
 ```mermaid
 stateDiagram-v2
@@ -93,21 +93,24 @@ stateDiagram-v2
     OPEN --> CLAIM_PENDING: Claim submitted (M4)
     CLAIM_PENDING --> CLAIMED: Claim accepted (M5)
     CLAIM_PENDING --> OPEN: Claim rejected (M5)
+    CLAIMED --> RETURNED: Handover recorded (M5)
     OPEN --> CLOSED: Owner closes listing (PUT status=CLOSED)
-    OPEN --> [*]: Deleted (provisional rule)
-    CLOSED --> [*]: Deleted (provisional rule)
+    OPEN --> [*]: Deleted (only if the listing has no claims)
+    CLOSED --> [*]: Deleted (only if the listing has no claims)
+    RETURNED --> [*]
 ```
 
-> **Provisional:** OpenAPI already defines **who** may delete a listing (the owner or a moderator, `204`). It does **not** define **in which statuses** deletion is allowed - that is a team decision with M4/M5. Until it is decided, deletion is drawn only from `OPEN` and `CLOSED`; no delete transition is drawn from `CLAIM_PENDING` or `CLAIMED`.
+> **Deletion rule (team decision, 2026-12-12):** the owner or a moderator may delete a listing (`204`), but a listing that has any ownership claim returns `409` (`deleteItem`). Listings in `CLAIM_PENDING`, `CLAIMED` and `RETURNED` always have a claim, so they cannot be deleted; the claim and handover history is kept.
 
 | Transition | Who | Module | Rule |
 | --- | --- | --- | --- |
 | `[*] → OPEN` | Listing owner | M2 | Every new listing starts as `OPEN`. |
-| `OPEN → CLOSED` | Listing owner | M2 | FR-M2-04. Only from `OPEN`; rejected from `CLAIM_PENDING` and `CLAIMED`. |
+| `OPEN → CLOSED` | Listing owner | M2 | FR-M2-04. Only from `OPEN`; rejected (`409`) in any other status. |
 | `OPEN → CLAIM_PENDING` | Claimant | M4 | A claim is submitted. |
-| `CLAIM_PENDING → CLAIMED / OPEN` | Staff | M5 | Claim decision (`/claims/{claimId}/decision`). |
-| `CLAIMED → CLOSED` | - | M5 | **Not in the diagram (open decision).** FR-M2-04 does not allow the owner to close a `CLAIMED` listing. Whether staff close it after handover is decided with M5 (Berra). |
-| Delete | Owner or moderator | M2 / M5 | FR-M2-05. **Open decision:** deleting a listing with an active claim. |
+| `CLAIM_PENDING → CLAIMED / OPEN` | Staff | M5 | Claim decision (`POST /claims/{claimId}/decision`). |
+| `CLAIMED → RETURNED` | Staff | M5 | Handover recorded (`POST /claims/{claimId}/handover`). Final status; the owner cannot close or edit the listing afterwards. |
+| Delete | Owner or moderator | M2 / M5 | FR-M2-05. Allowed only when the listing has no claims; otherwise `409`. |
+| Edit (`PUT /items/{itemId}`, photo upload) | Listing owner | M2 | Only while `OPEN`; `409` otherwise, so the details a staff member approved cannot change (team decision, 2026-12-12, PR #126). |
 
 ## 3. C4 Level 3 - Component View (Listing part of the REST API)
 
