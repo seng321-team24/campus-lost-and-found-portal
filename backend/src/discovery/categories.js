@@ -13,13 +13,11 @@ const MAX_NAME_LENGTH = 50;
 
 function cleanName(value) {
   if (typeof value !== 'string' || value.trim() === '') {
-    throw E.badRequest('Invalid category', [{ field: 'name', message: 'name is required' }]);
+    throw E.badRequest('Invalid category', ['name is required']);
   }
   const name = value.trim();
   if (name.length > MAX_NAME_LENGTH) {
-    throw E.badRequest('Invalid category', [
-      { field: 'name', message: `name must be at most ${MAX_NAME_LENGTH} characters` },
-    ]);
+    throw E.badRequest('Invalid category', [`name must be at most ${MAX_NAME_LENGTH} characters`]);
   }
   return name;
 }
@@ -64,10 +62,10 @@ module.exports = (db) => {
       const hasName = body.name !== undefined;
       const hasActive = body.active !== undefined;
       if (!hasName && !hasActive) {
-        throw E.badRequest('Invalid category', [{ field: 'name', message: 'name or active is required' }]);
+        throw E.badRequest('Invalid category', ['name or active is required']);
       }
       if (hasActive && typeof body.active !== 'boolean') {
-        throw E.badRequest('Invalid category', [{ field: 'active', message: 'active must be true or false' }]);
+        throw E.badRequest('Invalid category', ['active must be true or false']);
       }
 
       const name = hasName ? cleanName(body.name) : before.name;
