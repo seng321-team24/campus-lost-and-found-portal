@@ -78,4 +78,4 @@ The Sprint 1 diagram showed file storage as an external node and listed e-mail n
 
 - Role names: the code and the OpenAPI contract use STUDENT, STAFF and MODERATOR. In this document "User" is STUDENT, "Staff officer" is STAFF and "Administrator" is MODERATOR (the role with the `manageUsers`, `manageCategories`, `viewAuditLog` and `removeAnyItem` rules in `permissions.js`).
 - PostgreSQL instead of SQLite stays possible for the final delivery because the database code is separate from the routers (ADR-005).
-- The claims module (`backend/src/claims`) is added by a separate pull request; this diagram shows it because it is part of the agreed architecture.
+- The claims module (`backend/src/claims`, module M4) is part of the architecture and is mounted in `app.js` like the other modules.
