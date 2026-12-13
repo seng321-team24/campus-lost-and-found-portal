@@ -2,7 +2,7 @@
 
 **Project:** Campus Lost and Found Portal (Team 24)
 **Target file:** `api/openapi.yaml` (OpenAPI 3.0.3, spec version 0.2.0, 21 operations)
-**Verified by:** Ceren Torun (`@ccerentrn`), QA Engineer
+**Verified by:** Ceren Torun (`@ccerentrn`), QA Engineer (output reviewed and checked by QA)
 **Date:** 13 December 2026
 **Source:** `develop` branch snapshot (zip export, 13 Dec 2026). No `.git` metadata in the snapshot, so the commit hash is not recorded.
 **Tool / ruleset:** Spectral CLI (`@stoplight/spectral-cli`, via `npx`), ruleset `spectral:oas`
