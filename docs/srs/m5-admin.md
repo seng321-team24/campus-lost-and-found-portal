@@ -3,7 +3,7 @@
 **Module Owner:** Berra Bayındır (DevOps Engineer)  
 **Module Focus:** Staff approval or rejection of ownership claims, handover records, listing status updates, administrator moderation, category and user management, and audit logging.
  
-**Terminology:** The course task description speaks of "staff" and "admin". In the OpenAPI contract (`api/openapi.yaml`) the roles are `STUDENT`, `STAFF` and `MODERATOR`. In this document "administrator" means a user with the `MODERATOR` role. Endpoints marked **(proposed)** are not yet in the OpenAPI draft and are requested from the Architect (see Section 5).
+**Terminology:** The course task description speaks of "staff" and "admin". In the OpenAPI contract (`api/openapi.yaml`) the roles are `STUDENT`, `STAFF` and `MODERATOR`. In this document "administrator" means a user with the `MODERATOR` role. All endpoints of this module are now part of the OpenAPI contract (`api/openapi.yaml`, added in OpenAPI PR-B) and are implemented in the backend; the former *(proposed)* markers have been removed (see Section 5).
  
 ---
  
@@ -15,7 +15,7 @@ Users with the `STAFF` or `MODERATOR` role can list pending claims and approve o
  
 ### `FR-M5-02`: Handover Record
 After a claim is approved, staff record the handover: to whom the item was given, who recorded it and when.  
-*Endpoint:* `POST /claims/{claimId}/handover` **(proposed)**.
+*Endpoint:* `POST /claims/{claimId}/handover` (`recordHandover`).
  
 ### `FR-M5-03`: Listing Status Update
 The listing status follows the claim process: `OPEN` → `CLAIM_PENDING` (claim submitted) → `CLAIMED` (claim approved) → `RETURNED` (handover recorded). A rejected claim sets the listing back to `OPEN`. `CLOSED` is set only when the listing owner closes an `OPEN` listing. Status values are the `ItemStatus` values of the OpenAPI contract.
@@ -26,15 +26,15 @@ An administrator can remove a listing that violates the rules. A removal reason 
  
 ### `FR-M5-05`: Category Management
 An administrator can create, rename and deactivate categories. Existing listings keep their category.  
-*Endpoint:* `GET /categories` (existing); `POST /categories`, `PATCH /categories/{categoryId}` **(proposed)**.
+*Endpoint:* `GET /categories` (`listCategories`); `POST /categories` (`createCategory`), `PATCH /categories/{categoryId}` (`updateCategory`).
  
 ### `FR-M5-06`: User Management
 An administrator can list users, change a user's role and suspend or reactivate an account.  
-*Endpoint:* `GET /admin/users`, `PATCH /admin/users/{userId}` **(proposed)**.
+*Endpoint:* `GET /admin/users` (`listUsers`), `PATCH /admin/users/{userId}` (`updateUser`).
  
 ### `FR-M5-07`: Audit Log
 Every decision, status change, handover, removal, category change and role change creates an audit record: who (actor), when, which action, which target, and the value before and after. Audit records cannot be edited or deleted through the API. Administrators can view them.  
-*Endpoint:* `GET /admin/audit-logs` **(proposed)**.
+*Endpoint:* `GET /admin/audit-logs` (`listAuditLogs`).
  
 ---
  
@@ -232,16 +232,18 @@ Then I get 403 Forbidden.
 | FR | User Story | Endpoint | In OpenAPI |
 |---|---|---|---|
 | FR-M5-01 | US-20, US-21 | `GET /items/{itemId}/claims`, `POST /claims/{claimId}/decision` | Yes |
-| FR-M5-02 | US-22 | `POST /claims/{claimId}/handover` | Proposed |
+| FR-M5-02 | US-22 | `POST /claims/{claimId}/handover` | Yes |
 | FR-M5-03 | US-23 | `GET /items/{itemId}` | Yes |
 | FR-M5-04 | US-24 | `DELETE /items/{itemId}` | Yes |
-| FR-M5-05 | US-25 | `POST /categories`, `PATCH /categories/{categoryId}` | Proposed |
-| FR-M5-06 | US-26 | `GET /admin/users`, `PATCH /admin/users/{userId}` | Proposed |
-| FR-M5-07 | US-27 | `GET /admin/audit-logs` | Proposed |
+| FR-M5-05 | US-25 | `POST /categories`, `PATCH /categories/{categoryId}` | Yes |
+| FR-M5-06 | US-26 | `GET /admin/users`, `PATCH /admin/users/{userId}` | Yes |
+| FR-M5-07 | US-27 | `GET /admin/audit-logs` | Yes |
  
-## 5. Requested OpenAPI Additions (for the Architect)
+## 5. OpenAPI Additions (done in OpenAPI PR-B)
+
+The additions requested from the Architect have been written into `api/openapi.yaml` as they work in the code:
  
 1. `POST /claims/{claimId}/handover` — request: receiver name; responses 201, 400, 401, 403, 404, 409.
 2. `POST /categories` and `PATCH /categories/{categoryId}` — responses 201/200, 400, 401, 403, 404, 409.
-3. `GET /admin/users` and `PATCH /admin/users/{userId}` — responses 200, 401, 403, 404.
-4. `GET /admin/audit-logs` — responses 200, 401, 403; schema `AuditLog` (id, actorId, action, targetType, targetId, before, after, createdAt).
+3. `GET /admin/users` and `PATCH /admin/users/{userId}` — responses 200, 400 (PATCH only), 401, 403, 404.
+4. `GET /admin/audit-logs` — responses 200, 401, 403; schema `AuditLog` (id, actorId, action, targetType, targetId, beforeValue, afterValue, createdAt); the list is paged (`page`, `pageSize`) and can be filtered by `actorId`, `action`, `from` and `to`.
