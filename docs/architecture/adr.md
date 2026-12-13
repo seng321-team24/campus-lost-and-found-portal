@@ -3,7 +3,7 @@
 **Project:** Campus Lost and Found Portal | **Team:** Team 24
 **Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** 2
 
-All records have the status **Proposed**. A record becomes **Accepted** when the pull request that adds or changes it is approved by a team member. Decisions that are still open are listed at the end.
+Each record shows its own status. A record becomes **Accepted** when the pull request that adds or changes it is approved by a team member. Decisions that are still open are listed at the end.
 
 ---
 
@@ -91,7 +91,7 @@ All records have the status **Proposed**. A record becomes **Accepted** when the
 
 ## ADR-005 Technology stack for the Sprint 3 MVP
 
-**Status:** Proposed
+**Status:** Accepted (pull request #106 was approved and merged)
 
 **Context.** Sprint 3 requires a working MVP, a GitHub Actions pipeline and at least 50% unit test coverage. Five members build five modules in parallel, so the team needs one runtime and one set of libraries that everyone can install and run the same way. ADR-001 (layered REST API with a relational database), ADR-002 (JWT bearer tokens), ADR-003 (photo files in a file store) and ADR-004 (asynchronous e-mail queue) already fix the architecture; this record fixes the technology that implements it.
 
