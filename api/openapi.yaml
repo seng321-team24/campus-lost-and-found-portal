@@ -478,7 +478,8 @@ paths:
       description: >
         Backlog: US-09. Accepted formats are JPEG and PNG, maximum file size
         5 MB (proposed in NFR-M2-03 of module M2). A larger file returns 413,
-        another format returns 415.
+        another format returns 415. Like other edits, a photo can be added or
+        replaced only while the listing status is OPEN (409 otherwise).
       operationId: uploadItemPhoto
       security:
         - bearerAuth: []
@@ -521,6 +522,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':

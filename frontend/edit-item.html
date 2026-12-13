@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Edit Item — Campus Lost & Found</title>
+  <link rel="stylesheet" href="/items.css" />
+</head>
+<body>
+  <nav id="main-nav"></nav>
+  <main>
+    <h1>Edit Item</h1>
+    <div id="msg" class="msg"></div>
+    <div class="panel" id="panel" hidden>
+      <p>
+        <span class="badge" id="type-badge"></span>
+        <span class="badge status" id="status-badge"></span>
+      </p>
+      <form id="item-form" novalidate>
+        <div class="field">
+          <label for="title">Title</label>
+          <input type="text" id="title" maxlength="120" required />
+        </div>
+        <div class="field">
+          <label for="description">Description</label>
+          <textarea id="description" maxlength="1000" required></textarea>
+        </div>
+        <div class="field">
+          <label for="category">Category</label>
+          <select id="category" required></select>
+          <input type="number" id="category-id" min="1" placeholder="Category ID" hidden />
+        </div>
+        <div class="field">
+          <label for="location">Location</label>
+          <input type="text" id="location" required />
+        </div>
+        <div class="field" id="handover-field" hidden>
+          <label for="handover">Handover point</label>
+          <input type="text" id="handover" />
+        </div>
+        <div class="field">
+          <label for="event-date">Date</label>
+          <input type="date" id="event-date" />
+        </div>
+        <div class="field">
+          <label for="photo">Photo</label>
+          <img id="current-photo" class="preview" alt="Current photo" hidden />
+          <input type="file" id="photo" accept="image/jpeg,image/png" />
+          <div class="hint">A new photo replaces the current one. JPEG or PNG, max 5 MB.</div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn" id="save-btn">Save</button>
+          <button type="button" class="btn secondary" id="close-btn" hidden>Close listing</button>
+          <button type="button" class="btn danger" id="delete-btn">Delete listing</button>
+          <a href="/my-items.html" class="btn secondary">Back to My Items</a>
+        </div>
+      </form>
+    </div>
+  </main>
+  <script src="/shared.js"></script>
+  <script src="/items-shared.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireLogin()) return;
+      const $ = (id) => document.getElementById(id);
+      $('event-date').max = todayForDateInput();
+      const msg = $('msg');
+      const params = new URLSearchParams(window.location.search);
+      const id = Number(params.get('id'));
+      if (!Number.isInteger(id) || id < 1) { showMessages(msg, ['Invalid listing ID.']); return; }
+      if (params.has('photoError')) {
+        const status = Number(params.get('photoError'));
+        showMessages(msg, ['The listing was created, but the photo could not be uploaded: ' + friendlyError({ status })]);
+      }
+
+      let item;
+      let readCategory;
+
+      // Only the owner may edit, so the listing is read from the owner's own list.
+      async function load() {
+        const mine = await api('/users/me/items');
+        item = mine.find((i) => i.id === id);
+        if (!item) { showMessages(msg, ['Listing not found, or it is not yours.']); return false; }
+        $('type-badge').className = `badge ${item.type}`;
+        $('type-badge').textContent = TYPE_LABELS[item.type];
+        $('status-badge').textContent = STATUS_LABELS[item.status] || item.status;
+        $('title').value = item.title;
+        $('description').value = item.description;
+        $('location').value = item.location;
+        $('event-date').value = item.eventDate || '';
+        $('handover-field').hidden = item.type !== 'FOUND';
+        $('handover').value = item.handoverPoint || '';
+        $('close-btn').hidden = item.status !== 'OPEN';
+        $('current-photo').hidden = !item.photoUrl;
+        if (item.photoUrl) $('current-photo').src = item.photoUrl;
+        readCategory = await fillCategories($('category'), $('category-id'), item.categoryId);
+        if (item.status !== 'OPEN') {
+          // Only open listings can be edited (409 otherwise); deleting is still possible.
+          $('item-form').querySelectorAll('input, textarea, select').forEach((el) => { el.disabled = true; });
+          $('save-btn').hidden = true;
+          showMessages(msg, ['This listing is no longer Open, so it cannot be edited.'], 'info');
+        }
+        $('panel').hidden = false;
+        return true;
+      }
+
+      try {
+        if (!(await load())) return;
+      } catch (err) {
+        showMessages(msg, [friendlyError(err)]);
+        return;
+      }
+
+      $('photo').addEventListener('change', () => {
+        const problem = validatePhoto($('photo').files[0]);
+        if (problem) { showMessages(msg, [problem]); $('photo').value = ''; }
+      });
+
+      $('item-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const isFound = item.type === 'FOUND';
+        const values = {
+          title: $('title').value.trim(),
+          description: $('description').value.trim(),
+          location: $('location').value.trim(),
+          categoryId: readCategory(),
+        };
+        if (isFound) values.handoverPoint = $('handover').value.trim();
+        // A stored date cannot be removed (open team decision 7), so an empty box keeps it.
+        if ($('event-date').value) values.eventDate = $('event-date').value;
+
+        const errors = validateItemForm(values, { isFound });
+        const photo = $('photo').files[0];
+        const photoProblem = validatePhoto(photo);
+        if (photoProblem) errors.push(photoProblem);
+        if (errors.length) { showMessages(msg, errors); return; }
+
+        $('save-btn').disabled = true;
+        try {
+          await api(`/items/${id}`, { method: 'PUT', body: JSON.stringify(values) });
+          if (photo) await uploadPhoto(id, photo);
+          $('photo').value = '';
+          await load();
+          showMessages(msg, ['Changes saved.'], 'ok');
+        } catch (err) {
+          showMessages(msg, [friendlyError(err)]);
+        } finally {
+          $('save-btn').disabled = false;
+        }
+      });
+
+      $('close-btn').addEventListener('click', async () => {
+        if (!confirm('Are you sure you want to close this listing? A closed listing cannot be reopened.')) return;
+        try {
+          await api(`/items/${id}`, { method: 'PUT', body: JSON.stringify({ status: 'CLOSED' }) });
+          await load();
+          showMessages(msg, ['Listing closed.'], 'ok');
+        } catch (err) {
+          showMessages(msg, [friendlyError(err, 'close')]);
+        }
+      });
+
+      $('delete-btn').addEventListener('click', async () => {
+        if (!confirm('Are you sure you want to delete this listing permanently?')) return;
+        try {
+          await api(`/items/${id}`, { method: 'DELETE' });
+          window.location.href = '/my-items.html?deleted=1';
+        } catch (err) {
+          showMessages(msg, [friendlyError(err, 'delete')]);
+        }
+      });
+    });
+  </script>
+</body>
+</html>
