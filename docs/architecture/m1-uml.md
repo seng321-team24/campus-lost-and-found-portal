@@ -121,3 +121,26 @@ erDiagram
  
     USERS ||--o{ USER_SESSIONS : "has active or past sessions"
  ```
+
+## 4. Mapping to the Sprint 3 code
+
+The diagrams above describe the logical design from Sprint 2. In the code the module uses plain Express routers and functions instead of one class per box. This section records where each part lives and where the code differs from the diagrams.
+
+| Logical component | Code |
+|---|---|
+| Auth Controller (`/auth/register`, `/auth/login`) | `backend/src/auth/index.js`: input validation (e-mail format, password of at least 8 characters, `kvkkConsent` must be `true`), duplicate e-mail check (409), response through `toUser` in `mappers.js` |
+| User Controller (`/users/me`) | `backend/src/auth/index.js` (`GET /users/me`), protected by the `authenticate` middleware |
+| Authentication Service (password check, JWT) | `bcryptjs` in `backend/src/auth/index.js`; `signToken` and `authenticate` in `backend/src/auth/middleware.js` (`jsonwebtoken`, expiry 1 hour) |
+| User management (M5, US-26) | `backend/src/auth/admin-users.js`: `GET /admin/users` and `PATCH /admin/users/{userId}`, rule `manageUsers` from `permissions.js`, audit records `ROLE_CHANGE` and `USER_SUSPEND` through `audit.js` |
+| User table | SQLite table `users` in `backend/src/db.js` |
+| Web client | plain HTML and JavaScript pages in `frontend/` (`register.html`, `login.html`, `profile.html`, `shared.js`), served by Express |
+
+Differences from the diagrams above:
+
+- The database is SQLite (ADR-005), not PostgreSQL. A move to PostgreSQL is planned for the Final release.
+- Identifiers are integers (`INTEGER PRIMARY KEY AUTOINCREMENT`), not UUIDs.
+- The roles are `STUDENT`, `STAFF` and `MODERATOR`. The diagram's `ADMINISTRATOR` is `MODERATOR` in the code and in `api/openapi.yaml`.
+- The token payload contains `id` and `role` only (no e-mail). The login response is `{ accessToken, tokenType: "Bearer", expiresIn: 3600 }`.
+- The `users` table also has a `suspended` flag. A suspended user cannot log in (403).
+- The client is not a React single page application. It is a set of plain HTML pages that call the API with `fetch`.
+- Known limitation: a role change or suspension applies to new logins at once, but an already issued token stays valid until it expires (1 hour).

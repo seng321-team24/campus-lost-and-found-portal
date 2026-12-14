@@ -90,7 +90,7 @@ paths:
     post:
       tags: [Auth]
       summary: Log in and obtain an access token
-      description: 'Backlog: US-02. Invalid credentials return 401 with an error message.'
+      description: 'Backlog: US-02. Wrong or missing e-mail or password returns 401 with the same message. A suspended account returns 403. A request body that is not valid JSON returns 400.'
       operationId: loginUser
       requestBody:
         required: true
@@ -116,6 +116,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /users/me:
     get:

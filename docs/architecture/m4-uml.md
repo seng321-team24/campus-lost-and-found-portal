@@ -151,3 +151,25 @@ erDiagram
 ```
 **Constraints:** unique pair (`item_id`, `claimant_id`) on `CLAIMS` enforces NFR-M4-02. `field_name` is one of description, color, brand, contents *(proposed)*.
 **License note:** All libraries chosen for this module must be MIT-compatible.
+
+## 6. Mapping to the Sprint 3 code
+
+The diagrams above describe the logical design from Sprint 2. In the code the claim module is two small files and the decision side lives in the moderation module (M5).
+
+| Logical component | Code |
+|---|---|
+| Claim Controller (`POST /items/{itemId}/claims`) | `backend/src/claims/index.js`: the `authenticate` middleware is added per route (not for the whole router) because the router is mounted at the API root; the response is built with `toClaim` in `mappers.js` |
+| Claim Service (rules, status change, audit) | `backend/src/claims/service.js`, function `createClaim`: validation, then ONE transaction that checks the listing (404), the owner (403), a second claim (409), type `FOUND` and status `OPEN` (409), inserts the claim, sets the listing to `CLAIM_PENDING` and writes the audit record `ITEM_STATUS` |
+| Notification | `notifyOwner` in the same file queues an e-mail to the listing owner through `backend/src/mail/index.js`; a mail problem never breaks the claim |
+| Claim decision (approve or reject) | `backend/src/moderation/` (M5): `POST /claims/{claimId}/decision`, rule `decideClaim` from `permissions.js` |
+| Claim table | SQLite table `claims` in `backend/src/db.js` |
+
+Differences from the diagrams above:
+
+- There is no `VerificationDetail` class and no `CLAIM_VERIFICATION_DETAILS` table in the class and ER diagrams above. The verification information is stored in two columns of `claims`: `message` (required, at most 500 characters) and `proof` (optional, at most 500 characters), as in `ClaimCreate` in `api/openapi.yaml`. Separate colour and brand fields do not exist.
+- There is no `DECISIONS` table. The decision is stored in the columns `status`, `decision_note` and `decided_at` of `claims`; the physical handover is stored in the table `handovers` (one row per claim, `UNIQUE (claim_id)`).
+- Identifiers are integers, not UUIDs.
+- The status values in the code and in the OpenAPI file are upper case: `PENDING`, `APPROVED`, `REJECTED`.
+- Duplicate claims (US-14) are prevented by the constraint `UNIQUE (item_id, claimant_id)` and by a check before the insert.
+- Only one claim can be open at a time: after the first claim the listing is `CLAIM_PENDING` and a second user gets 409.
+- The claim lists are implemented in `claims/index.js` and `claims/service.js`: `GET /users/me/claims` returns the caller's own claims, and `GET /items/{itemId}/claims` returns the claims of one listing only to the listing owner or to a role with the rule `viewItemClaims` (STAFF, MODERATOR); the message and proof texts are private.

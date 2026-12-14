@@ -21,9 +21,9 @@ The system shall allow authenticated users to log out safely, invalidating the l
 
 ### `FR-M1-05`: Role-Based Access Control (RBAC)
 The system shall enforce role assignments for every user account. Supported system roles shall include:
-* `Student` (default for standard registrants)
-* `Staff` (university lost and found management personnel)
-* `Administrator` (system administrators)
+- `Student` (default for standard registrants)
+- `Staff` (university lost and found management personnel)
+- `Administrator` (system administrators)
 
 ### `FR-M1-06`: Profile Viewing and Management
 The system shall provide authenticated users with access to their own user profile endpoint (`GET /users/me`), displaying their account details, current role, and registered date without exposing sensitive cryptographic hashes.
@@ -37,9 +37,9 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
 
 ### Use Case `UC-M1-01`: User Account Registration
 
-* **Primary Actor:** Unauthenticated Visitor (Student/Staff)
-* **Preconditions:** The user is on the portal registration page and does not have an active account.
-* **Postconditions:** A new user account is created with the `Student` role, and a confirmation response is returned.
+- **Primary Actor:** Unauthenticated Visitor (Student/Staff)
+- **Preconditions:** The user is on the portal registration page and does not have an active account.
+- **Postconditions:** A new user account is created with the `Student` role, and a confirmation response is returned.
 
 #### Main Success Scenario
 1. User navigates to the registration page.
@@ -51,24 +51,24 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
 7. System returns HTTP 201 Created and redirects the user to the login page.
 
 #### Alternative Flows
-* **A1: Duplicate Email Address**
-  * 4a. System detects email already exists in the database.
-  * 4b. System displays error message: *"An account with this email address already exists."*
-  * 4c. User is prompted to log in or reset password.
-* **A2: Invalid University Email Domain**
-  * 4a. System detects email does not end with recognized university domain.
-  * 4b. System displays error message: *"Registration requires a valid university email address."*
-* **A3: KVKK Consent Not Checked**
-  * 4a. User leaves KVKK consent checkbox unchecked.
-  * 4b. System prevents form submission and highlights mandatory consent field.
+- **A1: Duplicate Email Address**
+  - 4a. System detects email already exists in the database.
+  - 4b. System displays error message: *"An account with this email address already exists."*
+  - 4c. User is prompted to log in or reset password.
+- **A2: Invalid University Email Domain**
+  - 4a. System detects email does not end with recognized university domain.
+  - 4b. System displays error message: *"Registration requires a valid university email address."*
+- **A3: KVKK Consent Not Checked**
+  - 4a. User leaves KVKK consent checkbox unchecked.
+  - 4b. System prevents form submission and highlights mandatory consent field.
 
 ---
 
 ### Use Case `UC-M1-02`: User Authentication (Login)
 
-* **Primary Actor:** Registered User (Student / Staff / Admin)
-* **Preconditions:** User has a registered account.
-* **Postconditions:** User receives an authentication token and gains access to protected features.
+- **Primary Actor:** Registered User (Student / Staff / Admin)
+- **Preconditions:** User has a registered account.
+- **Postconditions:** User receives an authentication token and gains access to protected features.
 
 #### Main Success Scenario
 1. User navigates to the login page.
@@ -81,56 +81,25 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
 8. Client stores token and redirects user to dashboard.
 
 #### Alternative Flows
-* **A1: Invalid Credentials**
-  * 5a. System detects non-matching password or unverified email.
-  * 5b. System returns HTTP 401 Unauthorized with generic message: *"Invalid email or password."*
-  * 5c. User remains on login page with cleared password field.
+- **A1: Invalid Credentials**
+  - 5a. System detects non-matching password or unverified email.
+  - 5b. System returns HTTP 401 Unauthorized with generic message: *"Invalid email or password."*
+  - 5c. User remains on login page with cleared password field.
 
 ---
 
 ## 3. Product Backlog Items — Module 1 User Stories
 
 ### `US-01`: User Account Registration
-* **As a** campus student or staff member  
-* **I want to** register for an account using my university email  
-* **So that** I can create lost item reports and submit ownership claims.  
-* **Priority:** High  
-* **Effort:** 5 Story Points  
-* **Dependencies:** None  
-* **Acceptance Criteria:**
+- **As a** campus student or staff member  
+- **I want to** register for an account using my university email  
+- **So that** I can create lost item reports and submit ownership claims.  
+- **Priority:** High  
+- **Effort:** 5 Story Points  
+- **Dependencies:** None  
+- **Acceptance Criteria:**
   ```gherkin
   Given I am on the registration page
   When I submit a valid university email, strong password, and check KVKK consent
   Then my account should be created with HTTP 201 Created status
   And I should be redirected to the login page.
-  ```
-
-### `US-02`: User Authentication & Token Refresh
-* **As a** registered campus user  
-* **I want to** log in securely with my credentials  
-* **So that** I can access my profile and protected system capabilities.  
-* **Priority:** High  
-* **Effort:** 3 Story Points  
-* **Dependencies:** `US-01`  
-* **Acceptance Criteria:**
-  ```gherkin
-  Given I am a registered user on the login page
-  When I enter my valid email and password
-  Then the system returns a valid JWT token with HTTP 200 OK
-  And I gain access to my user profile page.
-  ```
-
-### `US-30`: User Profile Management
-* **As an** authenticated user  
-* **I want to** view my personal profile details  
-* **So that** I can verify my registered information and user role.  
-* **Priority:** Medium  
-* **Effort:** 2 Story Points  
-* **Dependencies:** `US-02`  
-* **Acceptance Criteria:**
-  ```gherkin
-  Given I am authenticated with a valid JWT token
-  When I send a request to GET /users/me
-  Then I should receive my name, email, role, and registration date in JSON format
-  And my password hash must never be exposed.
-  ```
