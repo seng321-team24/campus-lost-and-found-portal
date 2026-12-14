@@ -2,29 +2,31 @@ openapi: 3.0.3
 info:
   title: Campus Lost and Found Portal API
   description: |
-    Initial API contract (Sprint 1 draft) for the Campus Lost and Found Portal,
+    API contract (Sprint 3, version 0.2.0) for the Campus Lost and Found Portal,
     a centralized web platform where university students and staff publish,
     browse and search lost and found item listings and submit ownership claims.
 
     Team 24. Prepared by K3 (Software Architect).
 
-    Traceability: every operation lists the Initial Product Backlog user
-    stories it supports (US-01 to US-10) or the Project Proposal scope item
-    (section 6.1) it supports. Claim operations and moderation come from the
-    Project Proposal; the backlog does not yet contain user stories for them.
+    Traceability: every operation names the user story or the Project
+    Proposal scope item (section 6.1) it supports. The full mapping of
+    functional requirements to stories and endpoints is in
+    docs/srs/00-main.md, section 5.
 
     Privacy: listings never expose contact details. The proof text of a claim
     is visible only to the claimant, the listing owner and moderators.
 
-    Open decisions that may change this draft: login method (ordinary
-    credentials are assumed), allowed item categories, accepted image formats
-    and maximum image size.
+    Decisions implemented in Sprint 3: login with e-mail and password (JWT
+    bearer token, valid for 1 hour); photos are JPEG or PNG, at most 5 MB.
 
     E-mail notifications (no endpoint): the system sends an e-mail to the
     registered address of the user when a claim is approved or rejected and
     when the status of a listing changes by another user's action. They are
     triggered by createClaim and decideClaim.
   version: 0.2.0
+  contact:
+    name: Team 24 (SENG 321)
+    url: https://github.com/seng321-team24/campus-lost-and-found-portal
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -571,7 +573,7 @@ paths:
       summary: Upload a photo for a listing (listing owner only)
       description: >
         Backlog: US-09. Accepted formats are JPEG and PNG, maximum file size
-        5 MB (proposed in NFR-M2-03 of module M2). A larger file returns 413,
+        5 MB (NFR-M2-03 of module M2). A larger file returns 413,
         another format returns 415. Like other edits, a photo can be added or
         replaced only while the listing status is OPEN (409 otherwise).
       operationId: uploadItemPhoto
