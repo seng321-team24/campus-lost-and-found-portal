@@ -9,7 +9,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 
 ## ADR-001 Architecture style: layered REST API with a relational database
 
-**Status:** Proposed
+**Status:** Accepted (pull request #79 was approved and merged)
 
 **Context.** The team has five members and four sprints. The OpenAPI contract is a course deliverable and the first sprint already defined it. The data (users, listings, claims, audit log) is strongly related and needs consistent updates, for example when a claim decision changes both the claim and the listing status.
 
@@ -30,7 +30,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 
 ## ADR-002 Authentication: stateless JWT bearer tokens
 
-**Status:** Proposed
+**Status:** Accepted (pull request #79 was approved and merged)
 
 **Context.** The OpenAPI draft already declares `bearerAuth` (JWT) and a login response with `expiresIn: 3600`. The Sprint 2 plan requires strongly hashed passwords (FR-M1, NFR-M1-01) and role-based access to staff and admin operations (NFR-M5-01). University single sign-on is outside the first version (Proposal 6.2, backlog section 10).
 
@@ -50,7 +50,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 
 ## ADR-003 Photo storage: files in a file store, only the URL in the database
 
-**Status:** Proposed
+**Status:** Accepted (pull request #79 was approved and merged)
 
 **Context.** Photos help identify items (US-09). The OpenAPI draft stores only `photoUrl` in the listing and defines `413` and `415` responses for the upload. Photos may contain personal data, for example a face or location data in the file metadata (KVKK).
 
@@ -70,7 +70,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 
 ## ADR-004 E-mail notifications: asynchronous queue and SMTP provider
 
-**Status:** Proposed
+**Status:** Accepted (pull request #79 was approved and merged)
 
 **Context.** Module M3 requires e-mails for claim results and listing status changes (FR-M3-07). An e-mail failure must not block the action that caused it (FR-M3-08, NFR-M3-04). E-mails must not contain personal data of other users (NFR-M3-02).
 
