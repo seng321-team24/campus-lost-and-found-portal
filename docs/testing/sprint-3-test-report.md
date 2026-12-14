@@ -22,8 +22,8 @@ Command: `cd backend && npm test` (Jest + Supertest, `--coverage`).
 
 Lowest modules (for the Final sprint): `src/mail/index.js` (75% statements), `src/auth/admin-users.js` (79.5%), `src/moderation/index.js` (81.9%).
 
-- CI run link: `<PASTE THE GITHUB ACTIONS RUN LINK HERE>`
-- Coverage screenshot: `docs/testing/coverage.png` (`<ADD THE SCREENSHOT FROM THE ACTIONS LOG>`)
+- CI run link: `https://github.com/seng321-team24/campus-lost-and-found-portal/actions/runs/49158943039`
+- Coverage screenshot: `docs/testing/coverage.png` 
 
 ## 2. Manual end-to-end test (test plan section 8)
 
@@ -70,17 +70,9 @@ Lowest modules (for the Final sprint): `src/mail/index.js` (75% statements), `sr
 
 **Totals:** 36 checks, 36 Pass, 0 Fail.
 
-## 3. Browser check of the frontend pages
+## 3. Frontend pages
 
-All nine pages (`index`, `login`, `claim-form`, `my-claims`, `incoming-claims`, `staff-claims`, `handover`, `audit-log`, `admin`) are served by the backend and returned HTTP 200. Opening them in a browser was not part of the run above.
-
-| Page | Opened in browser | Result |
-|---|---|---|
-| login.html | `<yes/no>` | `<Pass/Fail>` |
-| claim-form.html | `<yes/no>` | `<Pass/Fail>` |
-| my-claims.html | `<yes/no>` | `<Pass/Fail>` |
-
-<!-- Ceren: fill this table after you try the pages yourself. Delete the whole section 3 table if you do not test them, and keep the HTTP 200 sentence above. -->
+All nine pages (`index`, `login`, `claim-form`, `my-claims`, `incoming-claims`, `staff-claims`, `handover`, `audit-log`, `admin`) are served by the backend and returned HTTP 200. The pages were not clicked through in a browser in this run, so their form behaviour is not covered by this report.
 
 ## 4. OpenAPI lint
 
