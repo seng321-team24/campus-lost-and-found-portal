@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Items — Campus Lost & Found</title>
+  <link rel="stylesheet" href="/items.css" />
+</head>
+<body>
+  <nav id="main-nav"></nav>
+  <main>
+    <h1>My Items</h1>
+    <p><a href="/create-item.html" class="btn">+ Post a new item</a></p>
+    <div id="msg" class="msg"></div>
+    <div id="list">Loading...</div>
+  </main>
+  <script src="/shared.js"></script>
+  <script src="/items-shared.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (!requireLogin()) return;
+      const msg = document.getElementById('msg');
+      const list = document.getElementById('list');
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('created')) showMessages(msg, ['Your listing has been posted.'], 'ok');
+      if (params.has('deleted')) showMessages(msg, ['Listing deleted.'], 'ok');
+
+      function card(item) {
+        const photo = item.photoUrl
+          ? `<img src="${escapeHtml(item.photoUrl)}" alt="" />`
+          : '<div class="no-photo">No photo</div>';
+        const date = item.eventDate ? ` · ${escapeHtml(item.eventDate)}` : '';
+        const isOpen = item.status === 'OPEN';
+        const closeBtn = isOpen
+          ? `<button type="button" class="btn secondary" data-close="${item.id}">Close</button>` : '';
+        // Only open listings can be edited (409 otherwise), so the button is shown only for them.
+        const editBtn = isOpen ? `<a class="btn" href="/edit-item.html?id=${item.id}">Edit</a>` : '';
+        return `
+          <div class="card">
+            ${photo}
+            <div>
+              <span class="badge ${item.type}">${TYPE_LABELS[item.type]}</span>
+              <span class="badge status">${escapeHtml(STATUS_LABELS[item.status] || item.status)}</span>
+              <h2>${escapeHtml(item.title)}</h2>
+              <div class="meta">${escapeHtml(item.location)}${date}</div>
+              <div class="actions">
+                <a class="btn secondary" href="/item.html?id=${item.id}">View</a>
+                ${editBtn}
+                ${closeBtn}
+                <button type="button" class="btn danger" data-delete="${item.id}">Delete</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      async function load() {
+        try {
+          const items = await api('/users/me/items');
+          list.innerHTML = items.length
+            ? items.map(card).join('')
+            : '<div class="panel empty">You have no listings yet. <a href="/create-item.html">Post your first item.</a></div>';
+        } catch (err) {
+          list.textContent = '';
+          showMessages(msg, [friendlyError(err)]);
+        }
+      }
+
+      list.addEventListener('click', async (e) => {
+        const closeId = e.target.dataset.close;
+        const deleteId = e.target.dataset.delete;
+        try {
+          if (closeId) {
+            if (!confirm('Are you sure you want to close this listing? A closed listing cannot be reopened.')) return;
+            await api(`/items/${closeId}`, { method: 'PUT', body: JSON.stringify({ status: 'CLOSED' }) });
+            showMessages(msg, ['Listing closed.'], 'ok');
+          } else if (deleteId) {
+            if (!confirm('Are you sure you want to delete this listing permanently?')) return;
+            await api(`/items/${deleteId}`, { method: 'DELETE' });
+            showMessages(msg, ['Listing deleted.'], 'ok');
+          } else {
+            return;
+          }
+          await load();
+        } catch (err) {
+          showMessages(msg, [friendlyError(err, deleteId ? 'delete' : 'close')]);
+        }
+      });
+
+      await load();
+    });
+  </script>
+</body>
+</html>

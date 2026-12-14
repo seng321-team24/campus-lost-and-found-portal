@@ -3,10 +3,10 @@
 **Project:** Campus Lost and Found Portal
 **Module:** M4 – Ownership claim and verification
 **Module owner:** Ceren Torun (@ccerentrn), QA Engineer
-**Story ID range:** US-11 to US-19
-**Status:** Sprint 2 draft
+**Story ID range:** US-11 to US-18
+**Status:** Sprint 3, aligned with the implementation and `api/openapi.yaml` v0.2.0
 
-> Endpoint paths and status values below follow `api/openapi.yaml`. Any value marked *(proposed)* must be checked against the OpenAPI file before merge.
+> Endpoint paths, request fields and status values below follow `api/openapi.yaml` v0.2.0 and the Sprint 3 implementation.
 
 ---
 
@@ -28,10 +28,10 @@ M4 covers everything a claimant does after finding their lost item in a found li
 | ID | Requirement | Priority | Story | Endpoint |
 |---|---|---|---|---|
 | FR-M4-01 | An authenticated user shall be able to submit an ownership claim for a found listing whose status is Found. | High | US-11 | `POST /items/{id}/claims` |
-| FR-M4-02 | The claim form shall collect verification details: a free-text description (required) and optional color, brand, and distinguishing contents/marks *(proposed fields)*. | High | US-12 | `POST /items/{id}/claims` |
+| FR-M4-02 | The claim form shall collect verification details: a message (required, at most 500 characters) and an optional proof text (at most 500 characters). | High | US-12 | `POST /items/{id}/claims` |
 | FR-M4-03 | A user shall not be able to claim a found listing that they created themselves. | Medium | US-13 | `POST /items/{id}/claims` |
 | FR-M4-04 | A user shall not be able to submit a second claim for the same listing. | High | US-14 | `POST /items/{id}/claims` |
-| FR-M4-05 | A claimant shall be able to view the status of a claim (Pending, Approved, Rejected) *(proposed values, align with ClaimStatus)*. | High | US-15 | `GET /users/me/claims` |
+| FR-M4-05 | A claimant shall be able to view the status of a claim (PENDING, APPROVED, REJECTED, as defined by ClaimStatus). | High | US-15 | `GET /users/me/claims` |
 | FR-M4-06 | A user shall be able to list all of their own claims. | Medium | US-16 | `GET /users/me/claims` |
 | FR-M4-07 | A listing owner and staff/admin shall be able to list incoming claims for a listing. | High | US-17 | `GET /items/{id}/claims` |
 
@@ -46,7 +46,7 @@ M4 covers everything a claimant does after finding their lost item in a found li
   1. User opens a found listing detail page.
   2. User selects "This is mine".
   3. System shows the claim form.
-  4. User enters description and optional color, brand, contents.
+  4. User enters a message and an optional proof text.
   5. User submits the form.
   6. System validates the input and stores the claim with status Pending.
   7. System shows a confirmation with the claim status.
@@ -82,7 +82,7 @@ Estimates use story points (1, 2, 3, 5, 8). Priority is High / Medium / Low.
 | US-12 | As a claimant, I want to enter verification details so that staff can confirm the item is mine. | 3 | High | US-11 |
 | US-13 | As a finder, I want to be prevented from claiming my own found listing so that claims stay trustworthy. | 2 | Medium | US-11, US-04 |
 | US-14 | As a claimant, I want duplicate claims on the same listing to be blocked so that the queue stays clean. | 2 | High | US-11 |
-| US-15 | As a claimant, I want to see my claim status so that I know whether it was approved or rejected. | 3 | High | US-11, US-20 |
+| US-15 | As a claimant, I want to see my claim status so that I know whether it was approved or rejected. | 3 | High | US-11 |
 | US-16 | As a claimant, I want a "My claims" list so that I can track all of my requests in one place. | 3 | Medium | US-11 |
 | US-17 | As a listing owner or staff member, I want to see incoming claims for a listing so that I can review them. | 5 | High | US-11, US-03 |
 | US-18 | As a user, I want claim data to be visible only to authorized people so that my verification details stay private. | 3 | High | US-11, US-17 |
@@ -93,8 +93,8 @@ Estimates use story points (1, 2, 3, 5, 8). Priority is High / Medium / Low.
 - **Given** the listing is closed or returned, **when** I try to submit a claim, **then** the request is rejected with a clear message.
 
 ### US-12 Enter verification details (3 pts, High)
-- **Given** I open the claim form, **when** I leave the description empty and submit, **then** I see a field error and no claim is created.
-- **Given** I fill in description, color, brand, and contents, **when** I submit, **then** all values are stored with the claim.
+- **Given** I open the claim form, **when** I leave the message empty and submit, **then** I see a field error and no claim is created.
+- **Given** I fill in a message and a proof text, **when** I submit, **then** both values are stored with the claim.
 
 ### US-13 Block claims on own listing (2 pts, Medium)
 - **Given** I created a found listing, **when** I open its detail page, **then** I do not see the claim action.

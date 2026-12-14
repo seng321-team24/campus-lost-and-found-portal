@@ -2,29 +2,31 @@ openapi: 3.0.3
 info:
   title: Campus Lost and Found Portal API
   description: |
-    Initial API contract (Sprint 1 draft) for the Campus Lost and Found Portal,
+    API contract (Sprint 3, version 0.2.0) for the Campus Lost and Found Portal,
     a centralized web platform where university students and staff publish,
     browse and search lost and found item listings and submit ownership claims.
 
     Team 24. Prepared by K3 (Software Architect).
 
-    Traceability: every operation lists the Initial Product Backlog user
-    stories it supports (US-01 to US-10) or the Project Proposal scope item
-    (section 6.1) it supports. Claim operations and moderation come from the
-    Project Proposal; the backlog does not yet contain user stories for them.
+    Traceability: every operation names the user story or the Project
+    Proposal scope item (section 6.1) it supports. The full mapping of
+    functional requirements to stories and endpoints is in
+    docs/srs/00-main.md, section 5.
 
     Privacy: listings never expose contact details. The proof text of a claim
     is visible only to the claimant, the listing owner and moderators.
 
-    Open decisions that may change this draft: login method (ordinary
-    credentials are assumed), allowed item categories, accepted image formats
-    and maximum image size.
+    Decisions implemented in Sprint 3: login with e-mail and password (JWT
+    bearer token, valid for 1 hour); photos are JPEG or PNG, at most 5 MB.
 
     E-mail notifications (no endpoint): the system sends an e-mail to the
     registered address of the user when a claim is approved or rejected and
     when the status of a listing changes by another user's action. They are
     triggered by createClaim and decideClaim.
   version: 0.2.0
+  contact:
+    name: Team 24 (SENG 321)
+    url: https://github.com/seng321-team24/campus-lost-and-found-portal
   license:
     name: MIT
     url: https://opensource.org/licenses/MIT
@@ -42,13 +44,20 @@ tags:
     description: Item categories used for classification and filtering
   - name: Claims
     description: Ownership claim requests and their review
+  - name: Admin
+    description: Moderator tools for user management and the audit log
 
 paths:
   /auth/register:
     post:
       tags: [Auth]
       summary: Register a new user
-      description: 'Backlog: US-01. The system validates the data before creating the account.'
+      description: >
+        Backlog: US-01. The system validates the data before creating the
+        account. kvkkConsent must be true (consent to the processing of
+        personal data); a missing or false value returns 400. An e-mail
+        address that is already registered returns 409. The new user always
+        gets the role STUDENT.
       operationId: registerUser
       requestBody:
         required: true
@@ -60,6 +69,7 @@ paths:
               fullName: Ayse Yilmaz
               email: ayse@university.edu.tr
               password: S3cure-pass
+              kvkkConsent: true
       responses:
         '201':
           description: User created
@@ -82,7 +92,7 @@ paths:
     post:
       tags: [Auth]
       summary: Log in and obtain an access token
-      description: 'Backlog: US-02. Invalid credentials return 401 with an error message.'
+      description: 'Backlog: US-02. Wrong or missing e-mail or password returns 401 with the same message. A suspended account returns 403. A request body that is not valid JSON returns 400.'
       operationId: loginUser
       requestBody:
         required: true
@@ -108,6 +118,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
 
   /users/me:
     get:
@@ -214,6 +226,96 @@ paths:
                   name: Wallets and cards
                 - id: 3
                   name: Keys
+
+    post:
+      tags: [Categories]
+      summary: Create a category (moderator)
+      description: >
+        Backlog: US-25 (FR-M5-05). Only a moderator can create categories (403
+        otherwise). The name is trimmed and must not be empty or longer than 50
+        characters (400). A name that already exists, ignoring letter case,
+        returns 409. A new category is active. Every successful change writes
+        one audit record (CATEGORY_CHANGE, target CATEGORY).
+      operationId: createCategory
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryCreate'
+            example:
+              name: Bags
+      responses:
+        '201':
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 6
+                name: Bags
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /categories/{categoryId}:
+    parameters:
+      - name: categoryId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Categories]
+      summary: Rename or deactivate a category (moderator)
+      description: >
+        Backlog: US-25 (FR-M5-05). Only a moderator can change categories (403
+        otherwise). Send name, active or both. An empty body or a value of the
+        wrong type returns 400, an unknown category returns 404 and a name that
+        already belongs to another category (ignoring letter case) returns 409.
+        Setting active to false hides the category from GET /categories;
+        existing listings keep it. A request that changes nothing succeeds and
+        writes no audit record; every real change writes one (CATEGORY_CHANGE,
+        target CATEGORY) with the values before and after.
+      operationId: updateCategory
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdate'
+            example:
+              name: Bags and luggage
+      responses:
+        '200':
+          description: Category after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+              example:
+                id: 6
+                name: Bags and luggage
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /items:
     get:
@@ -380,7 +482,14 @@ paths:
     put:
       tags: [Items]
       summary: Update a listing (listing owner only)
-      description: 'Backlog: "Create and manage" listing features. Proposal 6.1: basic listing management.'
+      description: >
+        Backlog: "Create and manage" listing features. Proposal 6.1: basic
+        listing management. A listing can be edited or closed only while its
+        status is OPEN; in any other status (for example while a claim is
+        pending) the request returns 409, so the details a staff member
+        approved cannot change. The only status value accepted in this request
+        is CLOSED (another value returns 400). The other statuses are set by
+        the claim and handover operations.
       operationId: updateItem
       security:
         - bearerAuth: []
@@ -419,24 +528,42 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
     delete:
       tags: [Items]
       summary: Delete a listing (listing owner or moderator)
       description: >
         Backlog: "Create and manage" listing features. Proposal 6.1 and
-        section 3: moderators remove inappropriate or misleading listings.
+        section 3: moderators remove inappropriate or misleading listings. A
+        listing that has ownership claims cannot be deleted (409).
       operationId: deleteItem
       security:
         - bearerAuth: []
+      parameters:
+        - name: reason
+          in: query
+          required: false
+          description: >
+            Reason for the removal. The listing owner can delete without a
+            reason. A moderator who deletes another user's listing must give a
+            reason (400 otherwise); other users get 403.
+          schema:
+            type: string
+            maxLength: 500
       responses:
         '204':
           description: Listing deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
 
   /items/{itemId}/photo:
     parameters:
@@ -446,8 +573,9 @@ paths:
       summary: Upload a photo for a listing (listing owner only)
       description: >
         Backlog: US-09. Accepted formats are JPEG and PNG, maximum file size
-        5 MB (proposed in NFR-M2-03 of module M2). A larger file returns 413,
-        another format returns 415.
+        5 MB (NFR-M2-03 of module M2). A larger file returns 413,
+        another format returns 415. Like other edits, a photo can be added or
+        replaced only while the listing status is OPEN (409 otherwise).
       operationId: uploadItemPhoto
       security:
         - bearerAuth: []
@@ -490,6 +618,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
         '415':
@@ -532,8 +662,11 @@ paths:
       tags: [Claims]
       summary: Submit an ownership claim for a listing
       description: >
-        Proposal 6.1: submitting ownership claim requests. A user cannot claim
-        their own listing or a listing that is not open.
+        Proposal 6.1: submitting ownership claim requests. Claims are accepted
+        only for FOUND listings in status OPEN. A user cannot claim their own
+        listing (403). The request returns 409 when the listing is not a FOUND
+        listing in status OPEN, or when the same user already submitted a
+        claim for this listing.
       operationId: createClaim
       security:
         - bearerAuth: []
@@ -565,6 +698,8 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
@@ -579,11 +714,15 @@ paths:
           type: integer
     post:
       tags: [Claims]
-      summary: Accept or reject a claim (listing owner or moderator)
+      summary: Accept or reject a claim (staff or moderator)
       description: >
-        Proposal 6.1: reviewing claim requests. Accepting a claim sets the
-        listing status to CLAIMED. Physical handover happens outside the
-        platform. The system does not verify ownership automatically.
+        Proposal 6.1: reviewing claim requests. Only staff or a moderator can
+        decide; the listing owner cannot (403). Accepting a claim sets the
+        listing status to CLAIMED, rejecting it sets the listing status back
+        to OPEN. When the decision is REJECTED, note is required (400
+        otherwise). A claim that is not PENDING returns 409. Physical handover
+        happens outside the platform. The system does not verify ownership
+        automatically.
       operationId: decideClaim
       security:
         - bearerAuth: []
@@ -624,6 +763,226 @@ paths:
         '409':
           $ref: '#/components/responses/Conflict'
 
+  /claims/{claimId}/handover:
+    parameters:
+      - name: claimId
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [Claims]
+      summary: Record the handover of an item (staff or moderator)
+      description: >
+        Backlog: US-22 (FR-M5-02). Only staff or a moderator can record a
+        handover (403 otherwise). receiverName is required (400) and at most
+        120 characters. The claim must exist (404) and must be APPROVED; a
+        claim in any other state, or one whose handover is already recorded,
+        returns 409. The listing status changes from CLAIMED to RETURNED in the
+        same transaction and one audit record (HANDOVER, target CLAIM) is
+        written. The listing owner receives an e-mail when someone else records
+        the handover.
+      operationId: recordHandover
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverCreate'
+            example:
+              receiverName: Ayse Demir
+      responses:
+        '201':
+          description: Handover recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Handover'
+              example:
+                id: 3
+                claimId: 15
+                receiverName: Ayse Demir
+                handedOverAt: '2026-12-10T12:30:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: List all users (moderator)
+      description: >
+        Backlog: US-26 (FR-M5-06). Only a moderator can list users (403
+        otherwise). Newest first. Password hashes are never returned.
+      operationId: listUsers
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All users, newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+              example:
+                - id: 9
+                  fullName: Mehmet Demo
+                  email: mehmet@campus.edu
+                  role: STUDENT
+                  createdAt: '2026-11-05T09:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /admin/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [Admin]
+      summary: Change the role of a user or suspend a user (moderator)
+      description: >
+        Backlog: US-26 (FR-M5-06). Only a moderator can use this (403
+        otherwise). Send role, suspended or both. An empty body, an unknown
+        role or a suspended value that is not a boolean returns 400, and an
+        unknown user returns 404. A moderator cannot change their own role to
+        anything other than MODERATOR or suspend their own account (400). A
+        suspended user cannot log in (403 on login). Every role change writes
+        one audit record (ROLE_CHANGE, target USER) and every change of the
+        suspended state writes one (USER_SUSPEND, target USER). Known
+        limitation: a role change or suspension takes effect for a token that
+        is already issued only after that token expires (1 hour).
+      operationId: updateUser
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+            example:
+              role: STAFF
+      responses:
+        '200':
+          description: User after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 9
+                fullName: Mehmet Demo
+                email: mehmet@campus.edu
+                role: STAFF
+                createdAt: '2026-11-05T09:00:00Z'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /admin/audit-logs:
+    get:
+      tags: [Admin]
+      summary: Read the audit log (moderator)
+      description: >
+        Backlog: US-27 (FR-M5-07). Only a moderator can read the log (403
+        otherwise). Newest first, with page and pageSize (default 20, at most
+        100). The records can only be read: there is no endpoint to change or
+        delete them. Every important action writes exactly one record. The
+        action values in use are CLAIM_DECISION, HANDOVER, ITEM_STATUS,
+        ITEM_REMOVED, CATEGORY_CHANGE, ROLE_CHANGE and USER_SUSPEND; the target
+        types are CLAIM, ITEM, CATEGORY and USER. A from date later than the to
+        date returns 400.
+      operationId: listAuditLogs
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: actorId
+          in: query
+          description: Only records written by this user
+          schema:
+            type: integer
+        - name: action
+          in: query
+          description: Only records with this action, for example HANDOVER
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: First day to include (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: to
+          in: query
+          description: Last day to include (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: pageSize
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: One page of audit records, newest first
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+              example:
+                items:
+                  - id: 31
+                    actorId: 2
+                    action: HANDOVER
+                    targetType: CLAIM
+                    targetId: 15
+                    beforeValue:
+                      status: APPROVED
+                      itemStatus: CLAIMED
+                    afterValue:
+                      status: RETURNED
+                      receiverName: Ayse Demir
+                    createdAt: '2026-12-10T12:30:00Z'
+                page: 1
+                pageSize: 20
+                total: 1
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
 components:
   securitySchemes:
     bearerAuth:
@@ -663,7 +1022,7 @@ components:
 
     RegisterRequest:
       type: object
-      required: [fullName, email, password]
+      required: [fullName, email, password, kvkkConsent]
       properties:
         fullName:
           type: string
@@ -674,6 +1033,11 @@ components:
           type: string
           format: password
           minLength: 8
+        kvkkConsent:
+          type: boolean
+          description: >
+            Consent to the processing of personal data (KVKK). Must be true,
+            otherwise the request is rejected with 400.
 
     LoginRequest:
       type: object
@@ -749,13 +1113,16 @@ components:
           type: string
           description: >
             Where the finder left the item, for example the security office
-            (FR-M2-02, US-04). Required when type is FOUND; not used for LOST
-            listings. OpenAPI 3.0 cannot express this condition, so the server
-            checks it and returns 400 if it is missing.
+            (FR-M2-02, US-04). Required when type is FOUND; OpenAPI 3.0 cannot
+            express this condition, so the server checks it and returns 400 if
+            it is missing. For a LOST listing the field is not used: if it is
+            sent on create it is ignored (not stored, no error).
         eventDate:
           type: string
           format: date
-          description: Approximate date the item was lost or found
+          description: >
+            Approximate date the item was lost or found. Must not be in the
+            future (campus date, Europe/Istanbul); a future date returns 400.
 
     ItemUpdate:
       type: object
@@ -772,12 +1139,23 @@ components:
           type: string
         handoverPoint:
           type: string
-          description: Where the finder left the item (only for FOUND listings)
+          description: >
+            Where the finder left the item (only for FOUND listings). Sending
+            it in an update of a LOST listing returns 400 (unlike create, where
+            it is ignored).
         eventDate:
           type: string
           format: date
+          description: >
+            Must not be in the future (400). The date cannot be cleared once
+            set.
         status:
-          $ref: '#/components/schemas/ItemStatus'
+          type: string
+          enum: [CLOSED]
+          description: >
+            Only CLOSED is accepted, and only while the listing status is
+            OPEN. Another value returns 400; closing in another state returns
+            409.
 
     Item:
       allOf:
@@ -861,9 +1239,116 @@ components:
         note:
           type: string
           maxLength: 500
+          description: Required when decision is REJECTED
+
+    CategoryCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          maxLength: 50
+          description: Category name; leading and trailing spaces are removed
+
+    CategoryUpdate:
+      type: object
+      description: At least one of name and active must be sent.
+      properties:
+        name:
+          type: string
+          maxLength: 50
+        active:
+          type: boolean
+          description: false hides the category from the public category list
+
+    HandoverCreate:
+      type: object
+      required: [receiverName]
+      properties:
+        receiverName:
+          type: string
+          maxLength: 120
+          description: Name of the person who received the item
+
+    Handover:
+      type: object
+      required: [id, claimId, receiverName, handedOverAt]
+      properties:
+        id:
+          type: integer
+        claimId:
+          type: integer
+        receiverName:
+          type: string
+        handedOverAt:
+          type: string
+          format: date-time
+
+    UserUpdate:
+      type: object
+      description: At least one of role and suspended must be sent.
+      properties:
+        role:
+          $ref: '#/components/schemas/UserRole'
+        suspended:
+          type: boolean
+          description: true blocks login for this user
+
+    AuditLog:
+      type: object
+      required: [id, actorId, action, targetType, targetId, createdAt]
+      properties:
+        id:
+          type: integer
+        actorId:
+          type: integer
+          description: User who performed the action
+        action:
+          type: string
+          description: >
+            CLAIM_DECISION, HANDOVER, ITEM_STATUS, ITEM_REMOVED,
+            CATEGORY_CHANGE, ROLE_CHANGE or USER_SUSPEND
+        targetType:
+          type: string
+          description: CLAIM, ITEM, CATEGORY or USER
+        targetId:
+          type: integer
+        beforeValue:
+          type: object
+          nullable: true
+          description: State before the action (null for a creation)
+          additionalProperties: true
+        afterValue:
+          type: object
+          nullable: true
+          description: State after the action
+          additionalProperties: true
+        createdAt:
+          type: string
+          format: date-time
+
+    AuditLogPage:
+      type: object
+      required: [items, page, pageSize, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        page:
+          type: integer
+        pageSize:
+          type: integer
+        total:
+          type: integer
 
     Error:
       type: object
+      description: >
+        Body of every error response. The code field is one of
+        VALIDATION_ERROR (400), UNAUTHORIZED (401), FORBIDDEN (403),
+        NOT_FOUND (404), CONFLICT (409), PAYLOAD_TOO_LARGE (413),
+        UNSUPPORTED_MEDIA_TYPE (415) or INTERNAL_ERROR (500).
       required: [code, message]
       properties:
         code:

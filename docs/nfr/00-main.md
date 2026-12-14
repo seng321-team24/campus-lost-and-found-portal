@@ -2,7 +2,7 @@
 
 **Project:** Campus Lost and Found Portal
 **Accountable:** Ceren Torun (@ccerentrn), QA Engineer
-**Status:** Sprint 2 draft
+**Status:** Sprint 3
 
 ## 1. Purpose
 This document defines the quality attributes of the system, how each one is measured, and how the team tests them. Wording such as "should be fast" is not accepted; each NFR has a number, a unit, and a measurement method.
@@ -15,7 +15,7 @@ This document defines the quality attributes of the system, how each one is meas
 | Security | Passwords, roles, input and file limits | Passwords hashed with bcrypt/Argon2; role checks on every protected endpoint |
 | Privacy (KVKK) | Minimal personal data, no public contact data | No name, e-mail, or phone in lists or visitor views |
 | Usability | Time to complete core tasks | Listing created in under 2 minutes |
-| Accessibility | Usable by people with different abilities | Text contrast ratio of at least 4.5:1 *(proposed)* |
+| Accessibility | Usable by people with different abilities | Text contrast ratio of at least 4.5:1 |
 | Reliability | Data is not lost, consistent state on errors | 0 lost claims in 100 submissions |
 | Maintainability | Rules defined once, readable structure | Role/permission rules defined in a single place |
 | Portability | Works across browsers and devices | Latest versions of Chrome, Firefox, Edge, Safari; usable on mobile browsers |
@@ -25,21 +25,21 @@ The module owners confirm or change the rows for their own modules. Rows marked 
 
 | ID | Attribute | Requirement | Target | Method | Tool | Owner |
 |---|---|---|---|---|---|---|
-| NFR-M1-01 | Security | Passwords stored with strong hash; no plain text anywhere | 0 plain-text passwords | Code review and database check | Manual review | İrem *(proposed)* |
-| NFR-M1-02 | Performance | Login request time | p95 < 1 s | Load test | k6 / JMeter | İrem *(proposed)* |
-| NFR-M2-01 | Performance | Listing creation time | p95 < 3 s | Load test | k6 / JMeter | Tuğba *(proposed)* |
-| NFR-M2-02 | Usability | Time to create a listing | < 2 min | User trial with 3–5 people | Stopwatch, notes | Tuğba *(proposed)* |
-| NFR-M2-03 | Security | Photo type and size limits | JPG/PNG only, max 5 MB; else 415/413 | API test | Postman / automated tests | Tuğba *(proposed)* |
-| NFR-M3-01 | Performance | Search time | p95 < 2 s on 1000 listings | Load test with sample data | k6 / JMeter | Aslıhan *(proposed)* |
-| NFR-M3-02 | Privacy | No personal data in lists or visitor view | 0 personal fields | API response inspection | Automated API tests | Aslıhan *(proposed)* |
-| NFR-M3-03 | Portability | Screens usable on mobile browsers | Works at 375 px width | Manual check | Browser dev tools | Aslıhan *(proposed)* |
+| NFR-M1-01 | Security | Passwords stored with strong hash; no plain text anywhere | 0 plain-text passwords | Code review and database check | Manual review | İrem  |
+| NFR-M1-02 | Performance | Login request time | p95 < 1 s | Load test | k6 / JMeter | İrem |
+| NFR-M2-01 | Performance | Listing creation time | p95 < 3 s | Load test | k6 / JMeter | Tuğba |
+| NFR-M2-02 | Usability | Time to create a listing | < 2 min | User trial with 3–5 people | Stopwatch, notes | Tuğba |
+| NFR-M2-03 | Security | Photo type and size limits | JPG/PNG only, max 5 MB; else 415/413 | API test | Postman / automated tests | Tuğba  |
+| NFR-M3-01 | Performance | Search time | p95 < 2 s on 1000 listings | Load test with sample data | k6 / JMeter | Aslıhan  |
+| NFR-M3-02 | Privacy | No personal data in lists or visitor view | 0 personal fields | API response inspection | Automated API tests | Aslıhan  |
+| NFR-M3-03 | Portability | Screens usable on mobile browsers | Works at 375 px width | Manual check | Browser dev tools | Aslıhan  |
 | NFR-M4-01 | Privacy / access | Claim data only for authorized roles | 100% unauthorized requests get 403 | API test with 4 roles | Automated API tests | Ceren |
 | NFR-M4-02 | Integrity | One claim per user per listing | 0 duplicates in 50 attempts; 409 | Integration test | Automated tests | Ceren |
 | NFR-M4-03 | Reliability | No lost or partial claims | 100/100 stored; 0 partial after 10 failures | Integration test with injected failure | Automated tests | Ceren |
 | NFR-M4-04 | Performance | Claim submission time | p95 < 2 s at 20 users | Load test | k6 / JMeter | Ceren |
-| NFR-M5-01 | Security | Only staff/admin reach the decision endpoint | Others get 403 | Role-based API test | Automated tests | Berra *(proposed)* |
-| NFR-M5-02 | Traceability | Every decision creates an undeletable audit record | 20 actions → 20 records | Count check | Database query | Berra *(proposed)* |
-| NFR-M5-03 | Maintainability | Role and permission rules defined in one place | 1 definition location | Code review | Manual review | Berra *(proposed)* |
+| NFR-M5-01 | Security | Only staff/admin reach the decision endpoint | Others get 403 | Role-based API test | Automated tests | Berra|
+| NFR-M5-02 | Traceability | Every decision creates an undeletable audit record | 20 actions → 20 records | Count check | Database query | Berra  |
+| NFR-M5-03 | Maintainability | Role and permission rules defined in one place | 1 definition location | Code review | Manual review | Berra  |
 
 ## 4. Test Strategy
 
