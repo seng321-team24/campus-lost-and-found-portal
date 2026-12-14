@@ -1,7 +1,7 @@
 # Deployment Diagram
 
 **Owner:** Berra Bayındır (DevOps Engineer)  
-**Status:** Sprint 3 provides a containerized single-service deployment using the root `Dockerfile` (Node.js 20 Alpine), serving both the Express REST API (`/api/v1`) and static frontend assets on port `8080` backed by an embedded **SQLite** database.
+**Status:** **Status:** Sprint 3 provides a containerized single-service deployment using the root `Dockerfile` (`node:20-bookworm-slim`), serving both the Express REST API (`/api/v1`) and static frontend assets on port `8080` backed by an embedded **SQLite** database.
 
 ---
 
