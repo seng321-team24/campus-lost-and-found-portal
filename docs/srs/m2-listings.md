@@ -1,17 +1,17 @@
 # SRS M2 - Listing Management
 
 **Project:** Campus Lost and Found Portal (Team 24)  
-**Sprint:** 2  
+**Sprint:** 2 (created), updated in Sprint 3  
 **Module owner:** Tugba Kezban Cay (K2 - Scrum Master)  
 **Related issue:** #47  
-**Status:** Draft for team review - aligned with `api/openapi.yaml`  
+**Status:** Sprint 3 - aligned with `api/openapi.yaml` and the implementation  
 **Last update:** Sprint 3 - aligned with the implementation review of PR #125 / #126 (status values, close conflict code, moderator removal, validation rules)
 
 ## 1. Purpose and Scope
 
 M2 allows authenticated campus users to create lost-item and found-item listings, upload photos, edit their own listings, close or delete eligible listings, and view their own listings. Search and public browsing are handled by M3; ownership claims and approval workflows are handled by M4 and M5.
 
-Field names, enum values, routes and response codes in this document follow the current OpenAPI contract (`api/openapi.yaml`). Items that are **not yet in the contract** are marked **[Proposed - OpenAPI change needed]** and are tracked in Section 8.
+Field names, enum values, routes and response codes in this document follow the current OpenAPI contract (`api/openapi.yaml`). Decisions taken while aligning this document with the contract and the implementation are tracked in Section 8.
 
 ## 2. Actors and Preconditions
 
@@ -40,7 +40,7 @@ Field names, enum values, routes and response codes in this document follow the 
 | `CLAIM_PENDING` | `CLAIMED` / `OPEN` | Claim accepted / rejected | M5 |
 | `CLAIMED` | `RETURNED` | Staff record the handover | M5 |
 
-M2 sets only `OPEN` (creation) and `CLOSED` (owner closes an `OPEN` listing). All other statuses are set by the claim and handover operations (OpenAPI `updateItem`). Note: `docs/srs/m5-admin.md` currently says the listing becomes `CLOSED` after the handover, while the OpenAPI contract says `RETURNED`; see Section 8, decision 10.
+M2 sets only `OPEN` (creation) and `CLOSED` (owner closes an `OPEN` listing). All other statuses are set by the claim and handover operations (OpenAPI `updateItem`).
 
 ## 4. Functional Requirements
 
@@ -51,7 +51,7 @@ M2 sets only `OPEN` (creation) and `CLOSED` (owner closes an `OPEN` listing). Al
 | **FR-M2-03** | The system shall allow a listing owner to edit the title, description, category, location and date of their own listing (and the handover point of a `FOUND` listing), and shall reject edits by other users. Omitted fields keep their values. Only `OPEN` listings can be edited. | `PUT /items/{itemId}` by the owner returns `200` with updated data; a non-owner receives `403`; an unknown id returns `404`; an invalid field returns `400`; a listing that is not `OPEN` returns `409`. |
 | **FR-M2-04** | The system shall allow a listing owner to close their listing by changing its status from `OPEN` to `CLOSED`. `CLOSED` is the only status value accepted in the request. Closing a listing whose status is not `OPEN` (`CLAIM_PENDING`, `CLAIMED`, `RETURNED` or `CLOSED`) shall be rejected. Each successful close creates one audit record (NFR-M5-02). | `PUT /items/{itemId}` with `status: CLOSED` on an `OPEN` listing returns `200` and writes one `ITEM_STATUS` audit record; on a listing in another status it returns `409` (OpenAPI `updateItem`); any other `status` value returns `400`. |
 | **FR-M2-05** | The system shall allow a listing owner (or a moderator) to delete a listing after confirmation. The owner may delete without a reason. A moderator who deletes another user's listing must give a reason (at most 500 characters); the reason is stored in the audit log (OpenAPI `deleteItem`, SRS M5). | `DELETE /items/{itemId}` by the owner or a moderator returns `204`; a moderator without a reason receives `400`; other users receive `403`; an unknown id returns `404`; a moderator removal writes one `ITEM_REMOVED` audit record. |
-| **FR-M2-06** | The system shall allow a listing owner to attach a JPEG or PNG photo of at most 5 MB to their listing and shall reject other files with an informative error. **[5 MB limit proposed in NFR-M2-03 - pending team approval]** | `POST /items/{itemId}/photo` with a valid file returns `200` and the listing has a `photoUrl`; an unsupported type returns `415`, an oversized file returns `413`, and the listing is unchanged. |
+| **FR-M2-06** | The system shall allow a listing owner to attach a JPEG or PNG photo of at most 5 MB to their listing and shall reject other files with an informative error. | `POST /items/{itemId}/photo` with a valid file returns `200` and the listing has a `photoUrl`; an unsupported type returns `415`, an oversized file returns `413`, and the listing is unchanged. |
 | **FR-M2-07** | The system shall allow an authenticated user to view their own listings with each listing's type and current status. | `GET /users/me/items` returns only listings whose `ownerId` is the current user. |
 
 ## 5. Use Cases
@@ -105,7 +105,7 @@ M2 sets only `OPEN` (creation) and `CLOSED` (owner closes an `OPEN` listing). Al
 
 ## 6. Refined Product Backlog
 
-The original Sprint 1 story IDs, priorities and story-point estimates (from `initial_product_backlog.md`) are preserved below. Newly proposed M2 stories use the reserved `US-30-39` range and require Product Owner/team approval.
+The original Sprint 1 story IDs, priorities and story-point estimates (from `initial_product_backlog.md`) are preserved below. New M2 stories use the reserved `US-30-39` range; US-30, US-31 and US-32 were added to the product backlog by the Product Owner in Sprint 3 (PR #161).
 
 ### US-03 - Create a Lost Item Listing
 
@@ -128,7 +128,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 - **Given** I am signed in and have entered valid found-item details including the handover point, **when** I submit the form, **then** the system saves a `FOUND` listing with status `OPEN` and confirms success.
 - **Given** the handover point or another required field is missing, **when** I submit, **then** the system shows a validation message and does not create the listing.
 
-**Dependencies:** US-02 (login), category list, OpenAPI update for `handoverPoint` (see Section 8).
+**Dependencies:** US-02 (login), category list.
 
 ### US-09 - Upload an Item Photo
 
@@ -140,7 +140,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 - **Given** the selected file is not JPEG or PNG, **when** I upload it, **then** the upload is rejected (`415`) with the message "Only JPG and PNG files are supported."
 - **Given** the selected file is larger than 5 MB, **when** I upload it, **then** the upload is rejected (`413`) with a message stating the size limit.
 
-**Dependencies:** US-03 or US-04 (listing exists), photo storage, team approval of the 5 MB limit.
+**Dependencies:** US-03 or US-04 (listing exists), photo storage.
 
 ### US-10 - View My Own Listings
 
@@ -157,7 +157,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 ### US-30 - Edit My Listing
 
 **Story:** As a listing owner, I want to edit my listing so that I can correct or update its details.  
-**Proposed priority:** Medium | **Proposed estimate:** 3 SP | **Related FR:** FR-M2-03
+**Priority:** Medium | **Estimate:** 3 SP | **Related FR:** FR-M2-03
 
 - **Given** I own a listing and provide valid changes, **when** I save them, **then** the updated details are stored and shown.
 - **Given** I do not own the listing, **when** I attempt to edit it, **then** the system denies the action (`403`).
@@ -167,7 +167,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 ### US-31 - Close My Listing 
 
 **Story:** As a listing owner, I want to close my listing so that it is no longer treated as active.  
-**Proposed priority:** Medium | **Proposed estimate:** 2 SP | **Related FR:** FR-M2-04
+**Priority:** Medium | **Estimate:** 2 SP | **Related FR:** FR-M2-04
 
 - **Given** I own a listing with status `OPEN`, **when** I close it, **then** its status becomes `CLOSED`.
 - **Given** my listing has a status other than `OPEN` (`CLAIM_PENDING`, `CLAIMED`, `RETURNED` or `CLOSED`), **when** I try to close it, **then** the system rejects the action (`409`) and explains why.
@@ -177,7 +177,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 ### US-32 - Delete My Listing
 
 **Story:** As a listing owner, I want to delete my listing so that I can remove an unnecessary post.  
-**Proposed priority:** Medium | **Proposed estimate:** 2 SP | **Related FR:** FR-M2-05
+**Priority:** Medium | **Estimate:** 2 SP | **Related FR:** FR-M2-05
 
 - **Given** I own a listing, **when** I confirm deletion in the confirmation dialog, **then** the listing is removed and no longer appears in **My Listings**.
 - **Given** I cancel the confirmation dialog, **when** I return to the edit screen, **then** the listing is unchanged.
@@ -207,7 +207,7 @@ Text values are stored trimmed. A `400` response uses the OpenAPI `Error` schema
 | Functional requirement | Use case | User story | API operation (`api/openapi.yaml`) |
 | --- | --- | --- | --- |
 | FR-M2-01 | UC-M2-01 | US-03 | `POST /items` (`createItem`), `type: LOST` |
-| FR-M2-02 | UC-M2-02 | US-04 | `POST /items` (`createItem`), `type: FOUND` + proposed `handoverPoint` |
+| FR-M2-02 | UC-M2-02 | US-04 | `POST /items` (`createItem`), `type: FOUND` + `handoverPoint` |
 | FR-M2-03 | - | US-30 | `PUT /items/{itemId}` (`updateItem`) |
 | FR-M2-04 | - | US-31 | `PUT /items/{itemId}` (`updateItem`) with `status: CLOSED` |
 | FR-M2-05 | - | US-32 | `DELETE /items/{itemId}` (`deleteItem`) |
@@ -219,15 +219,15 @@ Text values are stored trimmed. A `400` response uses the OpenAPI `Error` schema
 | # | Topic | Current OpenAPI | This document | Action / owner |
 | --- | --- | --- | --- | --- |
 | 1 | Handover point for found items | `handoverPoint` in `ItemCreate`/`ItemUpdate`, required for `FOUND` | Same | **Resolved** in the OpenAPI contract |
-| 2 | Photo size limit | "To be agreed by the team"; JPEG/PNG assumed | 5 MB, JPEG/PNG (NFR-M2-03) | Team approval; then update the endpoint description |
+| 2 | Photo size limit | 5 MB, JPEG/PNG | 5 MB, JPEG/PNG (NFR-M2-03) | **Resolved**: 5 MB limit enforced in the implementation (`backend/src/items/index.js`, PR #132) and covered by `backend/tests/item-photo-mine.test.js` |
 | 3 | Closing with an active claim | Only `OPEN` can be closed; `409` otherwise | Same (FR-M2-04 updated from `400` to `409`) | **Resolved** in the OpenAPI contract; inform M4 (Ceren) and M5 (Berra) |
 | 4 | Deletion policy | Owner or moderator, `204`; `409` when the listing has claims | Hard delete after confirmation; `409` when a claim references the listing | **Resolved** (team decision, 2026-12-12): `409` added to `deleteItem` |
-| 5 | New stories US-30-32 | - | Priorities/estimates proposed | Product Owner (İrem) approval |
+| 5 | New stories US-30-32 | - | Priorities/estimates proposed | **Resolved**: added to `initial_product_backlog.md` by the Product Owner (PR #161) |
 | 6 | `handoverPoint` sent for a `LOST` listing | "Not used for LOST listings" | Create ignores it; update returns `400` | **Resolved** (team decision, 2026-12-12): kept as is |
 | 7 | `eventDate` limits | `format: date`, not in the future | A future date (campus date, Europe/Istanbul) returns `400`; a stored date cannot be cleared (`null` returns `400`) | **Resolved** (team decision, 2026-12-12) |
 | 8 | Editing listings that are not `OPEN` | Only `OPEN` listings can be edited; `409` otherwise | The listing is locked once a claim is made, so approved details cannot change | **Resolved** (team decision, 2026-12-12); inform M4 (Ceren) and M5 (Berra) |
 | 9 | Audit record when the owner deletes their own listing | Not specified | Only moderator removals are audited (a listing with claims cannot be deleted) | **Resolved** (team decision, 2026-12-12): kept as is |
-| 10 | Status after handover | `RETURNED` | `RETURNED` (this document) | **Decided** in the Sprint 3 task distribution document (`CLAIMED` → `RETURNED`); confirmed by the team on 2026-12-12; `docs/srs/m5-admin.md` still says `CLOSED` and is to be aligned by M5 (Berra) |
+| 10 | Status after handover | `RETURNED` | `RETURNED` (this document) | **Decided** in the Sprint 3 task distribution document (`CLAIMED` → `RETURNED`); confirmed by the team on 2026-12-12; `docs/srs/m5-admin.md` aligned by M5 (PR #142) |
 | 11 | Audit action names | Not specified | `ITEM_STATUS` (close), `ITEM_REMOVED` (moderator removal) | **Decided** in the Sprint 3 task distribution document (audit actions: CLAIM_DECISION, HANDOVER, ITEM_STATUS, ITEM_REMOVED, CATEGORY_CHANGE, ROLE_CHANGE, USER_SUSPEND) |
 
 The date (`eventDate`) is optional, as in the current OpenAPI contract; the Figma forms show it without a required marker.
@@ -236,7 +236,7 @@ The date (`eventDate`) is optional, as in the current OpenAPI contract; the Figm
 
 - All seven functional requirements have testable acceptance evidence.
 - Both use cases include main and alternative flows.
-- Original backlog story IDs and estimates are preserved; new stories are clearly marked as proposed.
+- Original backlog story IDs and estimates are preserved; the new stories US-30 to US-32 are in the product backlog.
 - Field names, status values and routes match `api/openapi.yaml`; deviations are listed in Section 8.
 - Dependencies and traceability are recorded.
 - The documentation is reviewed and merged through a pull request linked to issue #47.
