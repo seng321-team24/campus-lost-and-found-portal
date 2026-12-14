@@ -3,7 +3,7 @@
 **Project:** Campus Lost and Found Portal
 **Module:** M4 – Ownership claim and verification
 **Module owner:** Ceren Torun (@ccerentrn), QA Engineer
-**Story ID range:** US-11 to US-19
+**Story ID range:** US-11 to US-18
 **Status:** Sprint 3, aligned with the implementation and `api/openapi.yaml` v0.2.0
 
 > Endpoint paths, request fields and status values below follow `api/openapi.yaml` v0.2.0 and the Sprint 3 implementation.
@@ -82,7 +82,7 @@ Estimates use story points (1, 2, 3, 5, 8). Priority is High / Medium / Low.
 | US-12 | As a claimant, I want to enter verification details so that staff can confirm the item is mine. | 3 | High | US-11 |
 | US-13 | As a finder, I want to be prevented from claiming my own found listing so that claims stay trustworthy. | 2 | Medium | US-11, US-04 |
 | US-14 | As a claimant, I want duplicate claims on the same listing to be blocked so that the queue stays clean. | 2 | High | US-11 |
-| US-15 | As a claimant, I want to see my claim status so that I know whether it was approved or rejected. | 3 | High | US-11, US-20 |
+| US-15 | As a claimant, I want to see my claim status so that I know whether it was approved or rejected. | 3 | High | US-11 |
 | US-16 | As a claimant, I want a "My claims" list so that I can track all of my requests in one place. | 3 | Medium | US-11 |
 | US-17 | As a listing owner or staff member, I want to see incoming claims for a listing so that I can review them. | 5 | High | US-11, US-03 |
 | US-18 | As a user, I want claim data to be visible only to authorized people so that my verification details stay private. | 3 | High | US-11, US-17 |
