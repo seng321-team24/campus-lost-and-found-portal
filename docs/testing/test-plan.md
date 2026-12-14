@@ -2,7 +2,7 @@
 
 **Project:** Campus Lost and Found Portal (Team 24)
 **Owner:** Ceren Torun (@ccerentrn), QA Engineer
-**Status:** Sprint 3 draft
+**Status:** Sprint 3 final
 **Source of truth:** `api/openapi.yaml` and the contract decisions in the Sprint 3 task plan
 **Related documents:** `docs/srs/00-main.md` (verification column), `docs/nfr/00-main.md`, `docs/testing/sprint-3-test-report.md` (written at the end of the sprint)
 
