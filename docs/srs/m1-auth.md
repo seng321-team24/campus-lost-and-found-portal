@@ -8,10 +8,10 @@
 ## 1. Functional Requirements (FR)
 
 ### `FR-M1-01`: User Registration
-The system shall allow new users (students, staff) to register by providing a valid institutional email address, full name, phone number (optional), and a secure password.
+The system shall allow new users (students, staff) to register by providing a valid email address (e.g., `@campus.edu`), full name, and a password.
 
 ### `FR-M1-02`: Registration Input Validation
-The system shall validate all registration inputs prior to account creation. Email addresses must end with an approved university domain (`.edu.tr`), and passwords must meet minimum security criteria (minimum 8 characters, containing at least one uppercase letter, one lowercase letter, and one numeric digit).
+The system shall validate all registration inputs prior to account creation. Email addresses must follow a valid email format (sample demo accounts use `@campus.edu`), and passwords must be at least 8 characters long.
 
 ### `FR-M1-03`: User Authentication (Login)
 The system shall authenticate registered users using their registered email address and password. Upon successful authentication, the system shall issue a secure JSON Web Token (JWT) containing the user's identity and assigned role.
@@ -43,9 +43,9 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
 
 #### Main Success Scenario
 1. User navigates to the registration page.
-2. User fills in full name, university email (`name@university.edu.tr`), password, and checks the KVKK consent box.
+2. User fills in full name, email (`name@campus.edu`), password (at least 8 characters), and checks the KVKK consent box.
 3. User submits the registration form.
-4. System validates email domain, password strength, and KVKK check.
+4. System validates email format, minimum 8-character password length, and KVKK check.
 5. System hashes the password using bcrypt/Argon2.
 6. System stores user record in the database with role `Student`.
 7. System returns HTTP 201 Created and redirects the user to the login page.
@@ -55,9 +55,9 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
   - 4a. System detects email already exists in the database.
   - 4b. System displays error message: *"An account with this email address already exists."*
   - 4c. User is prompted to log in or reset password.
-- **A2: Invalid University Email Domain**
-  - 4a. System detects email does not end with recognized university domain.
-  - 4b. System displays error message: *"Registration requires a valid university email address."*
+- **A2: Invalid Email Format or Password Length**
+  - 4a. System detects invalid email format or password shorter than 8 characters.
+  - 4b. System displays validation error message.
 - **A3: KVKK Consent Not Checked**
   - 4a. User leaves KVKK consent checkbox unchecked.
   - 4b. System prevents form submission and highlights mandatory consent field.
@@ -92,7 +92,7 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
 
 ### `US-01`: User Account Registration
 - **As a** campus student or staff member  
-- **I want to** register for an account using my university email  
+- **I want to** register for an account using my email (e.g., `@campus.edu`)  
 - **So that** I can create lost item reports and submit ownership claims.  
 - **Priority:** High  
 - **Effort:** 5 Story Points  
@@ -100,6 +100,6 @@ The system shall require users to explicitly accept the KVKK / Privacy Policy ch
 - **Acceptance Criteria:**
   ```gherkin
   Given I am on the registration page
-  When I submit a valid university email, strong password, and check KVKK consent
+  When I submit a valid email, a password of at least 8 characters, and check KVKK consent
   Then my account should be created with HTTP 201 Created status
   And I should be redirected to the login page.
