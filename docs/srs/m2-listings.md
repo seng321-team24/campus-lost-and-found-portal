@@ -154,7 +154,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 
 **Dependencies:** US-02 (login), listing ownership data.
 
-### US-30 - Edit My Listing (New - Proposed)
+### US-30 - Edit My Listing
 
 **Story:** As a listing owner, I want to edit my listing so that I can correct or update its details.  
 **Proposed priority:** Medium | **Proposed estimate:** 3 SP | **Related FR:** FR-M2-03
@@ -164,7 +164,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 
 **Dependencies:** US-02, US-03 or US-04.
 
-### US-31 - Close My Listing (New - Proposed)
+### US-31 - Close My Listing 
 
 **Story:** As a listing owner, I want to close my listing so that it is no longer treated as active.  
 **Proposed priority:** Medium | **Proposed estimate:** 2 SP | **Related FR:** FR-M2-04
@@ -174,7 +174,7 @@ The original Sprint 1 story IDs, priorities and story-point estimates (from `ini
 
 **Dependencies:** US-02, M4/M5 claim workflow (status values).
 
-### US-32 - Delete My Listing (New - Proposed)
+### US-32 - Delete My Listing
 
 **Story:** As a listing owner, I want to delete my listing so that I can remove an unnecessary post.  
 **Proposed priority:** Medium | **Proposed estimate:** 2 SP | **Related FR:** FR-M2-05
