@@ -1,55 +1,45 @@
 # OpenAPI Specification Lint Report
 
-**Project:** Campus Lost and Found Portal  
-**Target File:** `api/openapi.yaml`  
-**OpenAPI Version:** 3.0.3 (Spec v0.1.0)  
-**Verified By:** Ceren Torun (`@ccerentrn`) — QA Engineer  
-**Date:** 24 November 2026  
-**Tool / Ruleset:** Spectral (`spectral:oas`) / OpenAPI 3.0.3 Schema Validator  
-
----
+**Project:** Campus Lost and Found Portal (Team 24)
+**Target file:** `api/openapi.yaml` (OpenAPI 3.0.3, spec version 0.2.0, 21 operations)
+**Verified by:** Ceren Torun (`@ccerentrn`), QA Engineer (output reviewed and checked by QA)
+**Date:** 13 December 2026
+**Source:** `develop` branch snapshot (zip export, 13 Dec 2026). No `.git` metadata in the snapshot, so the commit hash is not recorded.
+**Tool / ruleset:** Spectral CLI (`@stoplight/spectral-cli`, via `npx`), ruleset `spectral:oas`
+**Command:** `npx @stoplight/spectral-cli lint api/openapi.yaml`
 
 ## 1. Summary
 
-| Severity | Count | Status |
-|---|---|---|
-| **Error** | 0 | Pass |
-| **Warning** | 3 | Minor (Non-blocking) |
-| **Info / Hint** | 0 | Pass |
+| Severity | Count |
+|---|---|
+| Error | 0 |
+| Warning | 1 |
+| Info | 0 |
+| Hint | 0 |
 
-**Result:** **PASSED** — `api/openapi.yaml` is structurally valid OpenAPI 3.0.3 YAML with 0 errors. All paths, parameters, `$ref` components, security schemes (`bearerAuth`), and response schemas validate cleanly.
+**Result:** 0 errors, 1 warning. The spec passes the `spectral:oas` ruleset with one non-blocking warning.
 
----
-
-## 2. Detailed Validation Checks
-
-### Passed Rules
-- `oas3-schema`: Root document, `paths`, `components/schemas`, `components/responses`, and `components/parameters` conform to OpenAPI 3.0.3 specification.
-- `operation-operationId` & `operation-operationId-unique`: All 12 operations define unique `operationId` values (`registerUser`, `loginUser`, `getCurrentUser`, `listMyItems`, `listMyClaims`, `listCategories`, `listItems`, `createItem`, `getItem`, `updateItem`, `deleteItem`, `uploadItemPhoto`, `listItemClaims`, `createClaim`, `decideClaim`).
-- `operation-tags` & `operation-tag-defined`: Every operation uses declared tags (`Auth`, `Users`, `Items`, `Categories`, `Claims`).
-- `operation-success-response`: All operations define valid `200`, `201`, or `204` responses.
-- `path-params`: Path parameters (`itemId`, `claimId`) are explicitly defined with `in: path` and `required: true`.
-- `oas3-valid-media-example`: Request and response examples match their referenced schemas (`User`, `TokenResponse`, `Item`, `ItemPage`, `Claim`, `Error`).
-- `info-license` & `license-url`: MIT license and URL are properly declared.
-
-### Warnings
-
-| Line | Rule | Severity | Message |
-|---|---|---|---|
-| 2 | `info-contact` | Warning | `info` object should contain a `contact` object (e.g., Team 24 repository or email). |
-| 739 | `trailing-whitespace` | Warning | Line contains trailing spaces before `Item:` schema definition. |
-| 896 | `trailing-whitespace` | Warning | Line contains trailing spaces inside `UnsupportedMediaType` response. |
-
----
-
-## 3. CLI Execution Output
+## 2. Raw output
 
 ```text
-$ npx @stoplight/spectral-cli lint api/openapi.yaml
+api/openapi.yaml
+ 2:6  warning  info-contact  Info object must have "contact" object.  info
 
-/campus-lost-and-found-portal/api/openapi.yaml
-   2:6   warning  info-contact         Info object should have "contact" object.       info
- 739:1   warning  trailing-whitespace  Line has trailing whitespace.
- 896:1   warning  trailing-whitespace  Line has trailing whitespace.
+✖ 1 problem (0 errors, 1 warning, 0 infos, 0 hints)
+```
 
-✖ 3 problems (0 errors, 3 warnings, 0 infos, 0 hints)
+## 3. Findings
+
+| Line | Rule | Severity | Message | Action |
+|---|---|---|---|---|
+| 2 | `info-contact` | Warning | `info` has no `contact` object | Add a `contact` block (team name + repo URL) under `info`. Non-blocking. |
+
+## 4. Changes since the previous report (24 Nov 2026, spec v0.1.0)
+
+- The previous report listed 3 warnings. The two `trailing-whitespace` warnings (lines 739 and 896) no longer appear in this run. Note: `trailing-whitespace` is not a rule in the built-in `spectral:oas` ruleset, so those two findings should not be expected from the command above.
+- The spec grew from v0.1.0 to v0.2.0 and now covers handover, category management, admin users and audit logs (21 operations in total).
+
+## 5. Scope and limitations
+
+- Spectral checks the structure and style of the spec only. It does not check that the running code matches the spec.
+- Run on the Node 20 toolchain used by the project.

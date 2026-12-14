@@ -1,82 +1,94 @@
 # Sprint 3 Test Report
 
 **Project:** Campus Lost and Found Portal (Team 24)
-**Author:** Ceren Torun (@ccerentrn), QA Engineer
+**Author:** Ceren Torun (`@ccerentrn`), QA Engineer
 **Date:** 13 December 2026
-**Related documents:** `docs/testing/test-plan.md`, `api/openapi.yaml`, `docs/nfr/00-main.md`
+**Related documents:** `docs/testing/test-plan.md`, `docs/nfr/openapi-lint-report.md`
+**Build tested:** `develop` branch snapshot of 13 December 2026, Node v20.20.2
 
----
+## 1. Automated tests
 
-## 1. Summary
+Command: `cd backend && npm test` (Jest + Supertest, `--coverage`).
 
 | Item | Result |
 |---|---|
-| Test suites | 16 passed, 16 total |
-| Tests | 237 passed, 237 total |
-| Coverage, all files | Statements 93.33%, Branches 86.63%, Functions 97.27%, Lines 93.72% |
-| Required threshold (Sprint 3) | 50% statements, lines and functions: **met** |
-| CI pipeline | GitHub Actions, workflow `CI`, job "Build and test (Node 20)" |
+| Test suites | 16 passed, 0 failed |
+| Tests | 237 passed, 0 failed |
+| Statements | 93.33% |
+| Branches | 86.63% |
+| Functions | 97.27% |
+| Lines | 93.72% |
+| Required threshold | 50% (statements, lines, functions) → **met** |
 
-The numbers come from the log of the CI step "Run unit tests with coverage" (Jest with `--coverage`). Screenshots of that log are stored in this folder (see section 6).
+Lowest modules (for the Final sprint): `src/mail/index.js` (75% statements), `src/auth/admin-users.js` (79.5%), `src/moderation/index.js` (81.9%).
 
-**CI page:** https://github.com/seng321-team24/campus-lost-and-found-portal/actions
-**Run checked:** <https://github.com/seng321-team24/campus-lost-and-found-portal/actions/runs/49145370545>
+- CI run link: `https://github.com/seng321-team24/campus-lost-and-found-portal/actions/runs/49158943039`
+- Coverage screenshot: `docs/testing/coverage.png` 
 
-## 2. How the tests were run
-- Node.js 20, `cd backend && npm ci && npm test` (Jest + Supertest).
-- Every test uses a fresh in-memory SQLite database created with `createDb()`.
-- Users and tokens are created with `makeUser(db, role)`; listings and claims are inserted with SQL when the endpoint under test does not create them.
-- `package.json` fails the run if statements, lines or functions fall below 50%.
+## 2. Manual end-to-end test (test plan section 8)
 
-## 3. Coverage per module
-Values are `% Statements | % Branches | % Functions | % Lines` from the CI log.
+**Method:** The backend was started with `npm start` on a fresh SQLite database with the demo seed. The scenario was executed with `curl` against `http://localhost:8080/api/v1`. This run was executed with AI assistance (Claude); the results below were taken from the actual server responses. The browser pages were NOT clicked through in this run (see section 3).
 
-| Module | Statements | Branches | Functions | Lines |
-|---|---|---|---|---|
-| **All files** | 93.33 | 86.63 | 97.27 | 93.72 |
-| `src` (app, audit, db, errors, mappers, permissions, seed) | 99.01 | 93.02 | 100 | 100 |
-| `src/auth` (M1) | 87.03 | 82.71 | 90 | 86.91 |
-| `src/claims` (M4) | 91.13 | 80.95 | 100 | 96.87 |
-| `src/discovery` (M3) | 97.75 | 96.42 | 100 | 97.5 |
-| `src/items` (M2) | 98.51 | 97.91 | 100 | 98.78 |
-| `src/mail` (M1, notifications) | 75 | 46.66 | 50 | 75 |
-| `src/moderation` (M5) | 84.55 | 71.77 | 100 | 85.38 |
+| # | Plan step | Check | Expected | Actual | Result |
+|---|---|---|---|---|---|
+| 1 | 1 | Register without kvkkConsent | 400 | 400 | Pass |
+| 2 | 1 | Register valid student | 201, role STUDENT | 201, STUDENT | Pass |
+| 3 | 1 | Register same e-mail again | 409 | 409 | Pass |
+| 4 | 1 | Login with wrong password | 401 | 401 | Pass |
+| 5 | 1 | GET /users/me without token / with token | 401 / 200 without hash | 401 / 200 without hash | Pass |
+| 6 | 2 | Create FOUND listing with handoverPoint | 201 | 201 | Pass |
+| 7 | 2 | Create FOUND listing without handoverPoint | 400 | 400 | Pass |
+| 8 | 3 | Search `?q=keychain` (lower case) | finds "Silver Keychain" | 1 result | Pass |
+| 9 | 3 | Filter `?categoryId=4` | only that category | 1 result | Pass |
+| 10 | 3 | `dateFrom` later than `dateTo` | 400 | 400 | Pass |
+| 11 | 4 | Claim without token | 401 | 401 | Pass |
+| 12 | 4 | Claim with empty message | 400 | 400 | Pass |
+| 13 | 4 | Claim on own listing | 403 | 403 | Pass |
+| 14 | 4 | Claim on missing listing | 404 | 404 | Pass |
+| 15 | 4 | Claim on LOST listing | 409 | 409 | Pass |
+| 16 | 4 | Valid claim with message and proof | 201, PENDING | 201, PENDING | Pass |
+| 17 | 4 | Listing status after claim | CLAIM_PENDING | CLAIM_PENDING | Pass |
+| 18 | 4 | Second claim by same user | 409 | 409 | Pass |
+| 19 | 4 | Claim by another user on CLAIM_PENDING listing | 409 | 409 | Pass |
+| 20 | 5 | Owner reads incoming claims (message and proof visible) | 200 | 200 | Pass |
+| 21 | 5 | Staff reads claims | 200 | 200 | Pass |
+| 22 | 9 | Unrelated student reads claims | 403 | 403 | Pass |
+| 23 | 6 | Student tries to decide a claim | 403 | 403 | Pass |
+| 24 | 6 | Staff rejects without note | 400 | 400 | Pass |
+| 25 | 6 | Staff approves | 200, APPROVED | 200, APPROVED | Pass |
+| 26 | 6 | Listing status after approval | CLAIMED | CLAIMED | Pass |
+| 27 | 6 | Second decision on same claim | 409 | 409 | Pass |
+| 28 | 7 | Handover without receiverName | 400 | 400 | Pass |
+| 29 | 7 | Handover on approved claim | 201 | 201 | Pass |
+| 30 | 7 | Second handover | 409 | 409 | Pass |
+| 31 | 7 | Listing status after handover | RETURNED | RETURNED | Pass |
+| 32 | 8 | Audit log as student | 403 | 403 | Pass |
+| 33 | 8 | Audit log as moderator | 200, ITEM_STATUS, CLAIM_DECISION, HANDOVER entries | 200, 3 entries | Pass |
+| 34 | 8 | DELETE on audit log | 404 | 404 | Pass |
+| 35 | – | Owner closes OPEN listing | 200, CLOSED | 200, CLOSED | Pass |
+| 36 | – | Update another user's listing | 403 | 403 | Pass |
 
-Observations:
-- Every module is above the 50% threshold for statements and lines. `src/mail` has the lowest values (functions exactly 50%, branches 46.66%); its uncovered lines are 4–17 of `index.js`. The module owner (İrem) should be informed.
-- `src/claims/service.js` has uncovered lines 50–51. These are the defensive fallback that handles a duplicate insert caused by two requests at the same moment; the normal duplicate case (409) is covered by a test.
+**Totals:** 36 checks, 36 Pass, 0 Fail.
 
-## 4. M4 (ownership claims) tests
-Two suites cover the claim module. Each user story US-11 to US-18 has at least one test.
+## 3. Frontend pages
 
-| Suite | Tests | Covers |
-|---|---|---|
-| `claims-create.test.js` | 12 | US-11 to US-14: create claim, item becomes CLAIM_PENDING, audit record, empty/too long message and proof (400), unknown listing (404), own listing (403), second claim (409), LOST listing (409), not-OPEN listing (409), no token (401) |
-| `claims-lists.test.js` | 10 | US-15 to US-18: own claims only, empty list, owner / STAFF / MODERATOR see claims, unrelated user and other claimant get 403 without claim data, unknown listing (404), no token (401) |
+All nine pages (`index`, `login`, `claim-form`, `my-claims`, `incoming-claims`, `staff-claims`, `handover`, `audit-log`, `admin`) are served by the backend and returned HTTP 200. The pages were not clicked through in a browser in this run, so their form behaviour is not covered by this report.
 
-The claim business rules (validation, own-listing check, duplicate check, status checks, transaction with rollback) were also checked outside the test suite with an SQLite harness before the first CI run (31 checks, all passed).
+## 4. OpenAPI lint
 
-## 5. Manual end-to-end scenario
-The scenario from section 8 of the test plan (register → listing → search → claim → decision → handover → audit log) is recorded here.
+Spectral (`spectral:oas`) on `api/openapi.yaml` v0.2.0: 0 errors, 1 warning (`info-contact`). Details: `docs/nfr/openapi-lint-report.md`.
 
-| Step | Result |
-|---|---|
-| 1–9 of the scenario | Not run |
+## 5. Not tested
 
-Change this table only after the scenario was really executed in the browser, with the date and tester.
+- Photo upload (415 / 413) and moderator item removal through the API or UI.
+- Category and user management through the UI.
+- Real e-mail delivery (unit tests use a fake transport).
+- Docker.
 
-## 6. Evidence
-- `docs/testing/coverage.png`: CI log of the coverage table (`All files` and per-module rows).
-- `docs/testing/test-summary.png`: CI log lines `Test Suites: 16 passed, 16 total` and `Tests: 237 passed, 237 total`.
+## 6. Known defects
 
-## 7. Defects and incidents
-- Defects are tracked as GitHub issues with the `bug` label (list: Issues → label `bug`).
-- During the sprint one CI failure was caused by a test file placed in the wrong folder (`backend/src/claims/backend/tests/`); Jest could not load it. It was found in code review, moved to `backend/tests/`, and CI turned green.
+None found in this run. No `bug` issue was opened.
 
-## 8. OpenAPI lint
-The lint report is `docs/nfr/openapi-lint-report.md`. It is created only after Spectral has been run on the final `api/openapi.yaml`.
+## 7. Known limitation
 
-## 9. Known limitations
-- Frontend pages are checked manually only; there are no automated browser tests (planned for the Final sprint).
-- Role and suspension changes take effect when the current token (1 hour) expires (a known limitation of the Sprint 3 design).
-- Performance and load tests from the NFR documents are not run in Sprint 3.
+Role changes and suspensions take effect for existing tokens only after the token (1 hour) expires.
