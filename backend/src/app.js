@@ -10,22 +10,15 @@ function createApp(db) {
   const api = express.Router();
   api.get('/health', (req, res) => res.json({ status: 'ok' }));
 
-    // Herkes kendi modulunu kendi PR'inda buraya baglar (satirin yorumunu kaldirir):
-    api.use(require('./auth')(db));
-    api.use(require('./auth/admin-users')(db));        // K1
-    // api.use(require('./items')(db));       // K2
-    // api.use(require('./discovery')(db));   // K3
-     api.use(require('./claims')(db));      // K4
-     api.use(require('./moderation')(db)); 
-  // Herkes kendi modulunu kendi PR'inda buraya baglar (satirin yorumunu kaldirir):
-  api.use(require('./auth')(db));
-  api.use(require('./auth/admin-users')(db));         // K1
-  api.use(require('./items')(db));        // K2
-  api.use(require('./discovery')(db));   // K3
-  // api.use(require('./claims')(db));      // K4
-  api.use(require('./moderation')(db));
+  // Each module is mounted exactly once (module owner in brackets).
+  api.use(require('./auth')(db));                 // K1 register, login, profile
+  api.use(require('./auth/admin-users')(db));     // K1 user management (US-26)
+  api.use(require('./items')(db));                // K2 listings
+  api.use(require('./discovery')(db));            // K3 discovery + categories
+  api.use(require('./claims')(db));               // K4 claims
+  api.use(require('./moderation')(db));           // K5 decision, handover, audit log
 
-  // Bilinmeyen API yolu: HER ZAMAN modul satirlarinin ALTINDA kalsin
+  // Unknown API path: ALWAYS keep this below the module lines.
   api.use((req, res, next) => next(E.notFound('Route not found')));
 
   app.use('/api/v1', api);
