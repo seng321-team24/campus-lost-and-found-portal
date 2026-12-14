@@ -3,7 +3,7 @@
 **Module owner:** Tugba Kezban Cay (tugbacay21)  
 **Related:** `docs/srs/m2-listings.md`, `docs/nfr/m2.md`, `api/openapi.yaml`, `docs/architecture/c4-context-container.md`  
 **Related issue:** #50  
-**Status:** Draft for team review
+**Status:** Sprint 3 - aligned with the implementation
 
 This document contains the M2 parts of the architecture: a sequence diagram for creating a listing and uploading a photo, a state diagram for the listing status (`ItemStatus`), and the C4 Level 3 (component) view of the listing part of the REST API. All diagrams use Mermaid.
 
@@ -15,12 +15,12 @@ Covers FR-M2-02 and FR-M2-06. The listing is created first (`POST /items`). The 
 sequenceDiagram
     autonumber
     actor U as User
-    participant W as Web UI
+    participant W as Web application
     participant A as REST API (Controllers)
     participant S as ListingService
     participant P as PhotoService
     participant DB as Database
-    participant FS as Photo Storage
+    participant FS as File storage
 
     U->>W: Fill found-item form
     opt User adds a photo in the form
@@ -45,27 +45,28 @@ sequenceDiagram
             DB-->>S: id
             S-->>A: Item
             A-->>W: 201 Created (Item, itemId = Item.id)
-            opt A photo was chosen in the form (upload only after 201)
+            alt A photo was chosen in the form (upload only after 201)
                 W->>A: POST /items/{itemId}/photo (multipart/form-data)
                 A->>A: Validate token (M1 Auth)
                 alt Token expired during upload
                     A-->>W: 401 Unauthorized
-                    W-->>U: Sign in again, listing already saved, retry upload with same itemId
+                    W-->>U: Open edit-item.html: listing saved, photo error shown (session expired)
                 else Token valid
                     A->>S: checkOwner(itemId, userId)
                     alt Not the owner
                         S-->>A: Forbidden
                         A-->>W: 403 Forbidden
+                        W-->>U: Open edit-item.html: listing saved, photo error shown
                     else Owner
                         A->>P: validate(file)
                         alt Type is not JPEG/PNG
                             P-->>A: Unsupported type
                             A-->>W: 415 Unsupported Media Type
-                            W-->>U: Listing saved, only JPG and PNG files are supported
+                            W-->>U: Open edit-item.html: listing saved, photo error shown (only JPG and PNG)
                         else Size over 5 MB
                             P-->>A: Too large
                             A-->>W: 413 Payload Too Large
-                            W-->>U: Listing saved, file must be 5 MB or smaller
+                            W-->>U: Open edit-item.html: listing saved, photo error shown (max 5 MB)
                         else Valid file
                             P->>FS: Store file
                             FS-->>P: photoUrl
@@ -74,11 +75,13 @@ sequenceDiagram
                             S->>DB: UPDATE item SET photoUrl
                             S-->>A: Item
                             A-->>W: 200 OK (Item with photoUrl)
+                            W-->>U: Open my-items.html (listing published with photo)
                         end
                     end
                 end
+            else No photo chosen
+                W-->>U: Open my-items.html (listing published)
             end
-            W-->>U: Listing published (with photo if uploaded)
         end
     end
 ```
@@ -119,7 +122,7 @@ Zooms into the **REST API** container from the C4 Level 2 diagram. Only the comp
 ```mermaid
 flowchart LR
     user(["Campus user"])
-    web["Web UI<br/>(Container)"]
+    web["Web application<br/>(Container)"]
 
     subgraph api ["REST API (Container)"]
         auth["Auth Filter<br/>(M1) validates bearer token"]
@@ -133,7 +136,7 @@ flowchart LR
     end
 
     db[("Database<br/>(Container)")]
-    fs[("Photo Storage<br/>(Container)")]
+    fs[("File storage<br/>(Container)")]
 
     user --> web
     web -->|"HTTPS: JSON, multipart/form-data for photos"| auth
@@ -155,7 +158,7 @@ flowchart LR
 
 | Component | Responsibility | Related FR / NFR |
 | --- | --- | --- |
-| Listing Controller | REST endpoints for create, read, update, delete and "my listings"; maps errors to 400/401/403/404 | FR-M2-01…05, FR-M2-07 |
+| Listing Controller | REST endpoints for create, update (edit and close), delete and "my listings"; maps errors to 400/401/403/404/409 (public listing reads belong to M3) | FR-M2-01…05, FR-M2-07 |
 | Photo Controller | Receives multipart upload; returns 413/415 | FR-M2-06, NFR-M2-03 |
 | Listing Service | Required-field validation, owner check, allowed status transitions, saving `photoUrl` to the item | FR-M2-03, FR-M2-04, NFR-M2-04 |
 | Photo Service | Checks file content type (JPEG/PNG) and size (≤ 5 MB), stores the file and returns `photoUrl`; does not access the database | NFR-M2-03 |
@@ -165,8 +168,8 @@ flowchart LR
 ## 4. Consistency Notes
 
 - Names (`ItemStatus`, `ItemType`, `itemId`, endpoints) match `api/openapi.yaml`.
-- Container names (Web UI, REST API, Database, Photo Storage) must match Aslıhan's C4 L1-L2 document; rename here if that document uses different names.
-- The found-item handover point (FR-M2-02) is not yet in the OpenAPI schema; see the open decisions in `docs/srs/m2-listings.md`.
+- Container names (Web application, REST API, Database, File storage) match the C4 L1-L2 document (`docs/architecture/c4-context-container.md`).
+- The found-item handover point (`handoverPoint`, FR-M2-02) is defined in the OpenAPI schema and required for `FOUND` listings.
 
 ## 5. Mapping to the Sprint 3 code
 
