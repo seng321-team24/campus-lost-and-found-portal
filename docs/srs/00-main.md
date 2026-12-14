@@ -131,17 +131,18 @@ This matrix maps Functional Requirements (FR) to User Stories (US), OpenAPI Endp
 | **FR-M3-01** | Item Listing Pagination | US-05 | `GET /items` | Performance & Pagination Test |
 | **FR-M3-02** | Keyword Search | US-06 | `GET /items?q={query}` | Search Accuracy Test |
 | **FR-M3-03** | Category Filtering | US-07 | `GET /items?categoryId={categoryId}` | Query Parameter Test |
-| **FR-M3-04** | Status/Location Filter | US-08 | `GET /items?status={st}` | Query Parameter Test |
-| **FR-M3-05** | Item Detail View | US-05 | `GET /items/{itemId}` | Data Masking / Privacy Check |
+| **FR-M3-04** | Status/Location Filter | US-40 | `GET /items?status={st}` | Query Parameter Test |
+| **FR-M3-05** | Item Detail View | US-08 | `GET /items/{itemId}` | Data Masking / Privacy Check |
 | **FR-M3-06** | Category List API | US-07 | `GET /categories` | Schema Validation Test |
-| **FR-M3-07** | Email Alerts | US-40 | Async Email Event | Integration Mock Email Test |
+| **FR-M3-07** | Email Alerts | US-41, US-42 | Async Email Event | Integration Mock Email Test |
+| **FR-M3-08** | Discovery & Notification Extension | US-40, US-41, US-42 | `GET /items` / Notification Flow | Integration & Filter Test |
 | **FR-M4-01** | Claim Creation | US-11 | `POST /items/{itemId}/claims` | API State Validation Test |
-| **FR-M4-02** | Claim Proof Details | US-11 | `POST /items/{itemId}/claims` | Schema Input Test |
-| **FR-M4-03** | Self-Claim Prevention | US-11 | `POST /items/{itemId}/claims` | Business Rule Validation Test |
-| **FR-M4-04** | Duplicate Claim Prevention | US-11 | `POST /items/{itemId}/claims` | 409 Conflict Response Test |
-| **FR-M4-05** | Claim Status Tracking | US-13 | `GET /users/me/claims` | Integration Test |
-| **FR-M4-06** | Claim Listing for Owner | US-12 | `GET /items/{itemId}/claims` | Authorization Test |
-| **FR-M4-07** | Additional Claim Requirement | TBD | TBD | TBD |
+| **FR-M4-02** | Claim Proof Details | US-12 | `POST /items/{itemId}/claims` | Schema Input Test |
+| **FR-M4-03** | Self-Claim Prevention | US-13 | `POST /items/{itemId}/claims` | Business Rule Validation Test |
+| **FR-M4-04** | Duplicate Claim Prevention | US-14 | `POST /items/{itemId}/claims` | 409 Conflict Response Test |
+| **FR-M4-05** | Claim Status Tracking | US-15 | `GET /users/me/claims` | Integration Test |
+| **FR-M4-06** | Own Claim List | US-16 | `GET /users/me/claims` | Authorization & List Test |
+| **FR-M4-07** | Claim Listing for Owner | US-17 | `GET /items/{itemId}/claims` | Authorization Test |
 | **FR-M5-01** | Staff Claim Decision | US-20, US-21 | `GET /items/{itemId}/claims`, `POST /claims/{claimId}/decision` | STAFF Role RBAC Test |
 | **FR-M5-02** | Handover Record | US-22 | `POST /claims/{claimId}/handover` | Audit State Test |
 | **FR-M5-03** | Status Transition (Closed) | US-23 | `GET /items/{itemId}` *(updated via decision & handover)* | Lifecycle State Test |
