@@ -1,7 +1,7 @@
-# Team Roles and RACI — Sprint 1
+# Team Roles and RACI
 
 Project: Campus Lost and Found Portal
-Status: Draft for team review. Role assignments supplied by the team; responsibilities follow the Sprint 1 task allocation.
+Status: Maintained by the Scrum Master (K2) and updated every sprint (latest update: Sprint 3, 14 December 2026). The Sprint 1 roles and RACI are below; the Sprint 2 and Sprint 3 updates are at the end of this file.
 
 ## Team
 | ID | Name | GitHub | Role |
@@ -81,3 +81,39 @@ Status: Sprint 2 (24 November 2026). Roles are unchanged. Each member owns one m
 | ZIP and Teams submission | I | A/R | I | I | C |
 
 The ZIP and Teams submission owner is **Tuğba (K2)** in Sprint 2; this matches CONTRIBUTIONS.md. Berra (K5) creates the tag and performs the final archive check (C).
+
+---
+
+## Sprint 3 Update
+
+Status: Sprint 3 (5–14 December 2026). Roles are unchanged. Sprint 3 delivers the first working MVP; each member owns the backend endpoints, tests and frontend pages of one module, plus their role tasks, as set out in the team's Sprint 3 task distribution document.
+
+| ID | Sprint 3 module and role tasks |
+|---|---|
+| K1 İrem | M1 identity: register / login (JWT), mail service, user management; register, login, profile and admin pages, `shared.js`; backlog and document alignment |
+| K2 Tuğba | M2 listing management: CRUD, photo upload, moderator removal; create-item, edit-item and my-items pages; project board, stand-ups, retrospective, CONTRIBUTIONS.md |
+| K3 Aslıhan | Backend skeleton; M3 discovery (list / search / filter) and category management; index and item pages; OpenAPI, ADR and C4 sync |
+| K4 Ceren | M4 claims; claim-form, my-claims and incoming-claims pages; test plan, coverage evidence and test report |
+| K5 Berra | CI (GitHub Actions), `permissions.js`; M5 claim decision, handover and audit log; staff-claims, handover and audit-log pages; Dockerfile; `sprint-3` release and delivery package |
+
+### Sprint 3 RACI (MVP and delivery activities)
+
+| Activity | K1 İrem | K2 Tuğba | K3 Aslıhan | K4 Ceren | K5 Berra |
+|---|---|---|---|---|---|
+| Backend skeleton and ADR-005 | I | C | A/R | I | C |
+| CI pipeline (GitHub Actions) and `permissions.js` | I | C | C | C | A/R |
+| M1 auth, mail service and pages | A/R | C | C | I | C |
+| M2 listing management and pages | C | A/R | C | C | I |
+| M3 discovery, categories and pages | I | C | A/R | C | I |
+| M4 claims and pages | I | C | C | A/R | C |
+| M5 decision, handover, audit log and pages | I | I | C | C | A/R |
+| OpenAPI, C4 and UML sync with the code | C | C | A/R | C | C |
+| Test plan, coverage evidence and test report | C | C | C | A/R | C |
+| Product backlog and SRS alignment | A/R | C | C | C | C |
+| Project board, stand-ups and retrospective | C | A/R | C | C | C |
+| CONTRIBUTIONS.md (Sprint 3) | C | A/R | C | C | C |
+| Dockerfile and README setup instructions | I | I | C | I | A/R |
+| Merge to main, `sprint-3` tag and release | I | C | I | C | A/R |
+| ZIP and Teams submission | I | C | I | I | A/R |
+
+The ZIP and Teams submission owner is **Berra (K5)** in Sprint 3, as set in the task distribution document. Cross-review pairs are unchanged: K1 reviews K2, K2 reviews K3, K3 reviews K4, K4 reviews K5, K5 reviews K1.
