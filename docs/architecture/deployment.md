@@ -1,7 +1,7 @@
 # Deployment Diagram
 
 **Owner:** Berra Bayındır (DevOps Engineer)  
-**Status:** Target deployment for the Campus Lost and Found Portal. Sprint 2 is a documentation sprint; no deployment exists yet. The diagram must stay consistent with the C4 Level 2 container view (`docs/architecture/c4-context-container.md`) and the architecture decisions (ADR) of the Architect. Technology names are intentionally generic until the ADRs are final.
+**Status:** Sprint 3 provides a containerized single-service deployment using the root `Dockerfile` (Node.js 20 Alpine), serving both the Express REST API (`/api/v1`) and static frontend assets on port `8080` backed by an embedded **SQLite** database.
 
 ---
 
@@ -17,7 +17,7 @@ flowchart TB
         PROXY["Reverse proxy / web server<br/>HTTPS"]
         FRONT["Frontend static files"]
         API["REST API container<br/>contract: api/openapi.yaml<br/>port 8080, base path /api/v1"]
-        DB[("Relational database<br/>users, listings, claims, audit")]
+        DB[("SQLite<br/>users, listings, claims, audit")]
         FILES[("Photo storage<br/>volume")]
     end
 
@@ -49,8 +49,8 @@ flowchart TB
 | Web browser | Runs the user interface | Chrome, Edge, Firefox and mobile browsers (see NFR-M3-03) |
 | Reverse proxy / web server | Terminates HTTPS, serves frontend, forwards `/api/v1` to the API | Only public entry point |
 | Frontend static files | UI screens designed in Figma | Built from the repository |
-| REST API container | Implements `api/openapi.yaml` | Base URL in the draft: `http://localhost:8080/api/v1` (local development) |
-| Relational database | Stores users, listings, claims, handover and audit records | Not reachable from outside the host |
+| REST API container | Implements `api/openapi.yaml` | Base URL: `http://localhost:8080/api/v1` (local development / Docker) |
+| SQLite database | Stores users, listings, claims, handover and audit records | Embedded database inside the host, not reachable externally |
 | Photo storage | Stores listing photos (JPG/PNG, size limit from FR-M2) | Volume mounted into the API container |
 | E-mail provider | Sends notifications | External dependency, replaced by a stub in tests |
 
@@ -58,8 +58,8 @@ flowchart TB
 
 | Environment | Purpose | Source |
 |---|---|---|
-| Local development | Each developer runs API and database on their own computer | `develop` branch |
-| Release | Version that is assessed | `main` branch, tag `sprint-N` (for this sprint: `sprint-2`) |
+| Local development | Each developer runs API and SQLite database on their own computer (or via Docker) | `develop` branch |
+| Release | Version that is assessed | `main` branch, tag `sprint-N` (for this sprint: `sprint-3`) |
 
 ## 4. Release Flow
 
