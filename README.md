@@ -42,6 +42,30 @@ npm test
 ```
 Runs Jest + Supertest with code coverage enabled (`jest --coverage`), enforcing at least **50%** statement, line, and function coverage.
 
+## Running with Docker Compose (Recommended)
+
+There is no live deployed URL; the full application runs locally with a single command using Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+- Web UI & API: http://localhost:8080
+- Health check: http://localhost:8080/api/v1/health
+- Persistent storage: SQLite database (`sqlite_data` volume at `/app/data/data.sqlite`) and uploaded photos (`uploads_data` volume at `/app/uploads`).
+- Demo accounts are seeded automatically when the database is empty (`DEMO_SEED=1`). See the Demo Accounts section below for credentials.
+- No `.env` file is required to run locally (defaults are provided in `docker-compose.yml`). To override settings, copy `.env.example` to `.env`.
+
+Stop the container (keeping data):
+```bash
+docker compose down
+```
+
+Reset the database and uploaded files completely:
+```bash
+docker compose down -v && docker compose up --build
+```
+
 ### 3. Demo Accounts (Auto-Seeded on Empty Database)
 When `DEMO_SEED` is not set to `0`, starting the server automatically seeds the following accounts (all share password **`Passw0rd!`**):
 
