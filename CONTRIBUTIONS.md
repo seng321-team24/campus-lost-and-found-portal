@@ -1,3 +1,67 @@
+# Final (Sprint 4) Contributions
+
+**Project:** Campus Lost and Found Portal  
+**Course:** SENG 321 – Team 24  
+**Last updated:** 24 December 2026  
+**Status:** In progress. Evidence is collected by Tuğba Kezban Çay (K2) from GitHub. Each member completes their own row and statement. Every `TBD` is filled in before the `v1.0.0` tag.
+
+## Roles and Final sprint responsibilities
+
+Student numbers are in the Sprint 3 table below. The full RACI is in [`docs/team-roles-raci.md`](docs/team-roles-raci.md).
+
+| ID | Name | GitHub | Role | Final sprint responsibilities |
+|---|---|---|---|---|
+| K1 | İrem Köse | [irem-ks](https://github.com/irem-ks) | Product Owner | M1; final backlog and traceability, Docker acceptance run, live demo script |
+| K2 | Tuğba Kezban Çay | [tugbacay21](https://github.com/tugbacay21) | Scrum Master | M2; SonarQube report, CONTRIBUTIONS, RACI, release notes, Teams submission, retrospective, final presentation |
+| K3 | Aslıhan Kaçmaz | [Aslhnnkcmaaz](https://github.com/Aslhnnkcmaaz) | Architect | M3 and core files; SonarQube setup and scans, architecture and OpenAPI sync |
+| K4 | Ceren Torun | [ccerentrn](https://github.com/ccerentrn) | QA Engineer | M4; E2E test, final test report, OpenAPI lint report |
+| K5 | Berra Bayındır | [BerraB1](https://github.com/BerraB1) | DevOps Engineer | M5; Docker Compose, CI, `v1.0.0` tag and release |
+
+## Contribution and review evidence
+
+PR status as of 24 December 2026.
+
+| Member | Work and status | Issues | Pull requests | Reviews given (at least 2) |
+|---|---|---|---|---|
+| İrem Köse | TBD | TBD | TBD | TBD |
+| Tuğba Kezban Çay | RACI update for the Final sprint (#185, **open**, waiting for review by irem-ks); 4 cross-module M2 integration tests (#186, **open**, CI passed, waiting for review by irem-ks) | [#178](https://github.com/seng321-team24/campus-lost-and-found-portal/issues/178) | [PR #185](https://github.com/seng321-team24/campus-lost-and-found-portal/pull/185), [PR #186](https://github.com/seng321-team24/campus-lost-and-found-portal/pull/186) | TBD |
+| Aslıhan Kaçmaz | TBD | TBD | TBD | TBD |
+| Ceren Torun | TBD | TBD | TBD | TBD |
+| Berra Bayındır | Docker Compose with persistent SQLite and uploads volumes, healthcheck, `.dockerignore`, `.env.example` and README section (#179, **merged**); CI job that starts Docker Compose and runs smoke checks (#181, **open**); 4 cross-module M5 integration tests (#183, **open**) | [#177](https://github.com/seng321-team24/campus-lost-and-found-portal/issues/177), [#180](https://github.com/seng321-team24/campus-lost-and-found-portal/issues/180), [#182](https://github.com/seng321-team24/campus-lost-and-found-portal/issues/182) | [PR #179](https://github.com/seng321-team24/campus-lost-and-found-portal/pull/179), [PR #181](https://github.com/seng321-team24/campus-lost-and-found-portal/pull/181), [PR #183](https://github.com/seng321-team24/campus-lost-and-found-portal/pull/183) | TBD |
+
+## Member statements (written by each member)
+
+| Member | Own statement |
+|---|---|
+| İrem Köse (K1) | TBD |
+| Tuğba Kezban Çay (K2) | TBD |
+| Aslıhan Kaçmaz (K3) | TBD |
+| Ceren Torun (K4) | TBD |
+| Berra Bayındır (K5) | TBD |
+
+## Quality evidence (Final)
+
+| Evidence | Result | Source |
+|---|---|---|
+| Unit and integration tests | TBD | `docs/testing/final-test-report.md` |
+| Statement coverage (goal ≥ 50 %) | TBD | `docs/testing/final-test-report.md` |
+| E2E test | TBD | `docs/testing/final-test-report.md` |
+| Docker acceptance run | TBD | `docs/testing/acceptance-results.md` |
+| SonarQube, baseline and final scan | TBD | `docs/testing/sonarqube-report.md` |
+
+## Release and submission status (Final)
+
+- [ ] All Final sprint PRs merged into `develop`
+- [ ] At least 3 integration tests in every module
+- [ ] SonarQube report, final test report and acceptance results completed
+- [ ] Final retrospective added to `docs/process/`
+- [ ] `develop` merged into `main` without squash, `v1.0.0` tag and GitHub Release published (K5)
+- [ ] `v1.0.0` source ZIP uploaded to Microsoft Teams and confirmed (K2)
+
+---
+
+
+
 # Sprint 3 Contributions
 
 **Project:** Campus Lost and Found Portal  
