@@ -1,7 +1,7 @@
-# Team Roles and RACI
+ # Team Roles and RACI
 
 Project: Campus Lost and Found Portal
-Status: Maintained by the Scrum Master (K2) and updated every sprint (latest update: Sprint 3, 14 December 2026). The Sprint 1 roles and RACI are below; the Sprint 2 and Sprint 3 updates are at the end of this file.
+Status: Maintained by the Scrum Master (K2) and updated every sprint (latest update: Final / Sprint 4, 24 December 2026). The Sprint 1 roles and RACI are below; the Sprint 2, Sprint 3 and Final (Sprint 4) updates are at the end of this file.
 
 ## Team
 | ID | Name | GitHub | Role |
@@ -117,3 +117,44 @@ Status: Sprint 3 (5–14 December 2026). Roles are unchanged. Sprint 3 delivers 
 | ZIP and Teams submission | I | C | I | I | A/R |
 
 The ZIP and Teams submission owner is **Berra (K5)** in Sprint 3, as set in the task distribution document. Cross-review pairs are unchanged: K1 reviews K2, K2 reviews K3, K3 reviews K4, K4 reviews K5, K5 reviews K1.
+
+---
+
+## Final (Sprint 4) Update
+
+Status: Final sprint (23 December 2026 – 27 December 2026). Roles and module ownership are unchanged. The Final sprint makes the MVP launchable with one Docker Compose command, adds automated integration and end-to-end tests with reports, adds SonarQube static analysis and a technical debt report, syncs the architecture documents with the code, and prepares the `v1.0.0` release, the Teams submission and the live demo and architecture defense, as set out in the team's Final / Sprint 4 task distribution document. PostgreSQL migration, a hosted deployment and new features are out of scope by team decision.
+
+| ID | Final sprint module and role tasks |
+|---|---|
+| K1 İrem | M1 identity / mail / user management; final backlog status (Done / Deferred) and traceability table with a test-file column (FR → US → endpoint → test); Docker acceptance run from a clean clone (`docs/testing/acceptance-results.md`); one-page live demo script; at least 3 M1 integration tests; slides on problem, vision and scope |
+| K2 Tuğba | M2 listing management / moderation; SonarQube report (`docs/testing/sonarqube-report.md`); final CONTRIBUTIONS.md, this RACI update, README final check, `v1.0.0` release notes; Teams submission text, upload and confirmation screenshot; board, final retrospective, peer assessment and rubric check; merges all slides into one 10–12 slide presentation and runs the rehearsals; at least 3 M2 integration tests |
+| K3 Aslıhan | M3 discovery / categories; `docker-compose.sonarqube.yml` and `sonar-project.properties`, baseline and final SonarQube scans; architecture sync (C4 L2/L3, `deployment.md` with SQLite + Compose, `database-schema.md`, ADR update including the SQLite decision, `api/openapi.yaml` vs code); Sonar fixes in M3 and core files (`app.js`, `db.js`, `errors.js`, `mappers.js`, `audit.js`); at least 3 M3 integration tests; slides on architecture decisions, Sonar summary and M3 |
+| K4 Ceren | M4 claims; `BASE_URL`-based E2E test of the full journey (register → listing → search → claim → decision → handover → audit) plus 1–2 error paths, running both locally and in Docker; final test report (`docs/testing/final-test-report.md`); OpenAPI lint report refresh; at least 3 M4 integration tests; slides on test strategy, coverage and E2E |
+| K5 Berra | M5 decision / handover / audit; `docker-compose.yml` (app, persistent SQLite volume, uploads volume, `/api/v1/health` healthcheck), `.dockerignore`, `.env.example`, default `JWT_SECRET` in Compose; README "Run with Docker" section; CI job that starts Compose, runs the E2E test and uploads the report; `develop` → `main` merge (no squash), `v1.0.0` tag and GitHub Release; at least 3 M5 integration tests; slides on Docker Compose, CI and M5 |
+
+### Final sprint RACI (delivery activities)
+
+| Activity | K1 İrem | K2 Tuğba | K3 Aslıhan | K4 Ceren | K5 Berra |
+|---|---|---|---|---|---|
+| `docker-compose.yml`, `.dockerignore`, `.env.example`, healthcheck | C | I | C | C | A/R |
+| README "Run with Docker" section | C | C | I | I | A/R |
+| CI job: Compose + E2E + report artifact | I | I | C | R | A/R |
+| E2E test (`BASE_URL`, full journey + error paths) | C | I | I | A/R | C |
+| Final test report | C | C | C | A/R | C |
+| OpenAPI lint report refresh | I | I | C | A/R | I |
+| SonarQube setup, baseline and final scans | I | C | A/R | C | C |
+| SonarQube and technical debt report | C | A/R | R | C | C |
+| SonarQube fixes in own files | R | R | A/R (core files) | R | R |
+| Architecture sync (C4, deployment, DB schema, ADR, OpenAPI) | C | C | A/R | C | C |
+| Final backlog and traceability (with test files) | A/R | C | C | C | C |
+| Docker acceptance run from a clean clone | A/R | I | I | C | C |
+| Live demo script | A/R | C | C | C | C |
+| At least 3 integration tests per module | R (M1) | R (M2) | R (M3) | A/R (M4, overall test owner) | R (M5) |
+| Board, final retrospective, peer assessment, rubric check | C | A/R | C | C | C |
+| CONTRIBUTIONS.md (Final) and RACI update | C | A/R | C | C | C |
+| Merge to main (no squash), `v1.0.0` tag and GitHub Release | I | C (release notes) | I | C | A/R |
+| Teams submission text, `v1.0.0` source ZIP upload and confirmation | I | A/R | I | I | C |
+| Final presentation (10–12 slides) and rehearsals | R | A/R | R | R | R |
+| Own module live demo (4–5 min) and defense | R (M1) | A/R (M2, overall) | R (M3) | R (M4) | R (M5) |
+
+The Teams submission owner is **Tuğba (K2)** in the Final sprint, as set in the task distribution document; Berra (K5) creates the `v1.0.0` tag and release. Cross-review order is unchanged: irem-ks → tugbacay21 → Aslhnnkcmaaz → ccerentrn → BerraB1 → irem-ks. Every member reviews at least 2 PRs and adds their own line to CONTRIBUTIONS.md; no force push and no squash merges, so the repository history stays intact.
