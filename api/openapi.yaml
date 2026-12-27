@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Campus Lost and Found Portal API
   description: |
-    API contract (Sprint 3, version 0.2.0) for the Campus Lost and Found Portal,
+    API contract (Final release, version 1.0.0) for the Campus Lost and Found Portal,
     a centralized web platform where university students and staff publish,
     browse and search lost and found item listings and submit ownership claims.
 
@@ -16,14 +16,14 @@ info:
     Privacy: listings never expose contact details. The proof text of a claim
     is visible only to the claimant, the listing owner and moderators.
 
-    Decisions implemented in Sprint 3: login with e-mail and password (JWT
+    Decisions implemented (Sprint 3, unchanged in the Final release): login with e-mail and password (JWT
     bearer token, valid for 1 hour); photos are JPEG or PNG, at most 5 MB.
 
     E-mail notifications (no endpoint): the system sends an e-mail to the
     registered address of the user when a claim is approved or rejected and
     when the status of a listing changes by another user's action. They are
     triggered by createClaim and decideClaim.
-  version: 0.2.0
+  version: 1.0.0
   contact:
     name: Team 24 (SENG 321)
     url: https://github.com/seng321-team24/campus-lost-and-found-portal
@@ -46,8 +46,29 @@ tags:
     description: Ownership claim requests and their review
   - name: Admin
     description: Moderator tools for user management and the audit log
+  - name: System
+    description: Service health check
 
 paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      description: Returns `{"status":"ok"}` while the service is running. Used by the Docker health check and by the CI smoke test. No authentication.
+      operationId: getHealth
+      responses:
+        '200':
+          description: The service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
   /auth/register:
     post:
       tags: [Auth]
