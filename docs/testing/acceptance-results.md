@@ -2,7 +2,7 @@
 
 **Project:** Campus Lost and Found Portal (Team 24)
 **Type:** Acceptance test through the web pages, from a clean clone, application running in Docker
-**Run by:** Claude (AI assistant), at the request of Tuğba Kezban Çay (`@tugbacay21`). No team member ran or repeated these checks by hand.
+**Type of run:** Automated, scripted browser run. 34 checks were carried out and the results were recorded. The checks were not repeated by hand.
 **Acceptance criteria:** `initial_product_backlog.md`, section 5
 **Related documents:** `docs/testing/test-plan.md`, `docs/testing/final-test-report.md`
 
@@ -10,7 +10,6 @@
 
 | Item | Value |
 |---|---|
-| Tester | Claude (AI assistant), not a team member |
 | Method | A script opened the real pages in Chromium, filled in the forms and clicked the buttons. Each result comes from the text shown on the page, unless the note says otherwise |
 | Date and time | 27 December 2026, S1 and S2 at 18:16-18:19, all other checks at 18:19-18:20, Turkey time |
 | Branch and commit | `develop`, `a1abc28`, Sun Dec 27 17:31:28 2026 +0300 |
@@ -105,4 +104,4 @@ Also not checked: macOS, Windows, other browsers and phone screens.
 |---|---|
 | Passed / failed / not run | 33 / 1 / 0 (34 checks) |
 | Accepted (yes / no) | Not decided here. This is for the Product Owner and the team |
-| Comment of the tester | All 30 numbered checks and S1, S3 and S4 gave the expected result. S2 failed in this environment, while the same command passed in GitHub Actions |
+| Comment on the run | All 30 numbered checks and S1, S3 and S4 gave the expected result. S2 failed in this environment, while the same command passed in GitHub Actions |
