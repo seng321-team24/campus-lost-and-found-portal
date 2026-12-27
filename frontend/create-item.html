@@ -12,8 +12,8 @@
     <h1>Post Item</h1>
     <div class="panel">
       <form id="item-form" novalidate>
-        <div class="field type-choice">
-          <label>Listing type</label>
+        <div class="field type-choice" role="radiogroup" aria-labelledby="type-label">
+          <span id="type-label" class="type-label">Listing type</span>
           <label><input type="radio" name="type" value="LOST" checked /> I lost something</label>
           <label><input type="radio" name="type" value="FOUND" /> I found something</label>
         </div>
@@ -30,7 +30,7 @@
         <div class="field">
           <label for="category">Category</label>
           <select id="category" required><option value="">Loading...</option></select>
-          <input type="number" id="category-id" min="1" placeholder="Category ID" hidden />
+          <input type="number" id="category-id" min="1" placeholder="Category ID" aria-label="Category ID" hidden />
         </div>
         <div class="field">
           <label for="location" id="location-label">Where you lost it</label>
@@ -48,7 +48,7 @@
         <div class="field">
           <label for="photo">Photo (optional)</label>
           <input type="file" id="photo" accept="image/jpeg,image/png" />
-          <div class="hint">JPEG veya PNG, en fazla 5 MB.</div>
+          <div class="hint">JPEG or PNG, at most 5 MB.</div>
           <img id="photo-preview" class="preview" alt="Selected photo" hidden />
         </div>
         <div id="msg" class="msg"></div>
