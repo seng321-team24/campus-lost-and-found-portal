@@ -1,6 +1,6 @@
-# Database Schema (Sprint 3)
+# Database Schema (Final)
 
-**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** 3 | **Status:** Synchronised with the code (Sprint 3)
+**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** Final | **Status:** Synchronised with the code (Final release)
 
 This document merges the data models of all modules into one schema. It describes the real tables created by `createDb()` in `backend/src/db.js` (SQLite, ADR-005). The module diagrams (`m1-uml.md` to `m5-uml.md`) show the logical design; where they differ, this file and the code are correct.
 
@@ -123,4 +123,4 @@ erDiagram
 
 - Identifiers are integers (`INTEGER PRIMARY KEY AUTOINCREMENT`), not UUIDs.
 - There is no `CLAIM_VERIFICATION_DETAILS` table and no `DECISIONS` table. The verification text is in `claims.message` and `claims.proof`; the decision is in `claims.status`, `claims.decision_note` and `claims.decided_at`.
-- The database engine is SQLite. A move to PostgreSQL is planned for the Final release.
+- The database engine is SQLite and it stays SQLite in the Final release. The application runs as one container and the database file is kept in a Docker volume (ADR-005, ADR-006, `docs/architecture/deployment.md`). PostgreSQL is not part of this release.

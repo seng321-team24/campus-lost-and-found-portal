@@ -4,7 +4,8 @@ const { E } = require('../errors');
 const { toUser } = require('../mappers');
 const { signToken, authenticate } = require('./middleware');
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// The domain labels exclude the dot, so the dot is the only separator and the pattern cannot backtrack.
+const EMAIL_RE = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 module.exports = (db) => {
   const router = express.Router();

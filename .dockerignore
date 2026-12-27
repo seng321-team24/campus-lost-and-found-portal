@@ -1,0 +1,13 @@
+node_modules
+backend/node_modules
+backend/coverage
+uploads/*
+!uploads/.gitkeep
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+.git
+.github
+.env
+docs

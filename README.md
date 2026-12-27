@@ -2,7 +2,7 @@
 
 A web system where students and staff can post lost and found items, submit ownership claims, and track the outcome in one place. Developed by Team 24 for SENG 321 / BM321 Software Engineering.
 
-> **Status: Sprint 3 (Working Minimum Viable Product, GitHub Actions CI & Unit Tests).** This repository includes the Node.js 20 + Express + SQLite REST API (`/api/v1`), web frontend (`frontend/`), automated unit and integration tests with >= 50% coverage, and full Sprint 1–3 engineering documentation.
+> **Status: Final release (`v1.0.0`).** This repository includes the Node.js 20 + Express + SQLite REST API (`/api/v1`), web frontend (`frontend/`), automated unit and integration tests with >= 50% coverage, one-command start with Docker Compose, and the engineering documentation of all sprints.
 
 ## Problem
 
@@ -42,7 +42,31 @@ npm test
 ```
 Runs Jest + Supertest with code coverage enabled (`jest --coverage`), enforcing at least **50%** statement, line, and function coverage.
 
-### 3. Demo Accounts (Auto-Seeded on Empty Database)
+## Running with Docker Compose (Recommended)
+
+There is no live deployed URL; the full application runs locally with a single command using Docker Compose:
+
+```bash
+docker compose up --build
+```
+
+- Web UI & API: http://localhost:8080
+- Health check: http://localhost:8080/api/v1/health
+- Persistent storage: SQLite database (`sqlite_data` volume at `/app/data/data.sqlite`) and uploaded photos (`uploads_data` volume at `/app/uploads`).
+- Demo accounts are seeded automatically when the database is empty (`DEMO_SEED=1`). See the Demo Accounts section below for credentials.
+- No `.env` file is required to run locally (defaults are provided in `docker-compose.yml`). To override settings, copy `.env.example` to `.env`.
+
+Stop the container (keeping data):
+```bash
+docker compose down
+```
+
+Reset the database and uploaded files completely:
+```bash
+docker compose down -v && docker compose up --build
+```
+
+### Demo Accounts (Auto-Seeded on Empty Database)
 When `DEMO_SEED` is not set to `0`, starting the server automatically seeds the following accounts (all share password **`Passw0rd!`**):
 
 | Role | Email | Password |
@@ -52,9 +76,10 @@ When `DEMO_SEED` is not set to `0`, starting the server automatically seeds the 
 | **STUDENT** | `ayse@campus.edu` | `Passw0rd!` |
 | **STUDENT** | `mehmet@campus.edu` | `Passw0rd!` |
 
-### Known Limitations (Sprint 3)
+### Known Limitations
 * **JWT Role / Suspension Propagation:** Role changes (`PATCH /api/v1/admin/users/{userId}`) and account suspensions take effect on new logins immediately, while an already-issued JWT remains valid until its 1-hour (`expiresIn: 3600`) expiration.
-* **Container Deployment:** A root `Dockerfile` is included; full container orchestration and PostgreSQL migration are scheduled for the Final release.
+* **Database:** The application uses SQLite. Migration to PostgreSQL is out of scope for this release.
+* **Hosting:** There is no live server. The application runs locally with Docker Compose.
 
 ## Repository Structure
 
@@ -68,13 +93,14 @@ When `DEMO_SEED` is not set to `0`, starting the server automatically seeds the 
 ├── docs/
 │   ├── architecture/        # C4 diagrams, ADRs (including ADR-005), and UML alignment
 │   ├── nfr/                 # Non-functional requirements and OpenAPI lint report
-│   ├── process/             # Sprint 3 stand-up notes and retrospective
+│   ├── process/             # Stand-up notes and retrospectives
 │   ├── srs/                 # Main SRS (00-main.md) and module specifications (M1–M5)
-│   ├── testing/             # QA test plan, Sprint 3 test report, and coverage evidence
+│   ├── testing/             # QA test plan, test reports, and coverage evidence
 │   └── ux/                  # User flows, screen captures, and Figma links
 ├── frontend/                # HTML/JS client pages served statically by Express
 ├── uploads/                 # Uploaded item photos (ignored by Git except .gitkeep)
 ├── Dockerfile               # Node 20 container image definition
+├── docker-compose.yml       # One-command local start with persistent volumes
 ├── .nvmrc                   # Node.js 20 version pin
 ├── CONTRIBUTIONS.md         # Individual team member contributions
 ├── LICENSE                  # MIT License
@@ -109,7 +135,7 @@ When `DEMO_SEED` is not set to `0`, starting the server automatically seeds the 
 
 We follow a lightweight Git-Flow model (see [docs/git-flow.md](docs/git-flow.md)):
 
-* `main`: released and tagged sprint milestones (`sprint-1`, `sprint-2`, `sprint-3`)
+* `main`: released and tagged sprint milestones (`sprint-1`, `sprint-2`, `sprint-3`) and the final release (`v1.0.0`)
 * `develop`: active integration branch protected by required CI status checks
 * `feature/<issue-no>-<short-name>`: issue-scoped feature branches merged via peer-reviewed pull requests
 

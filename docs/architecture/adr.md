@@ -1,7 +1,7 @@
 # Architecture Decision Records (ADR)
 
 **Project:** Campus Lost and Found Portal | **Team:** Team 24
-**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** 2
+**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** Final
 
 Each record shows its own status. A record becomes **Accepted** when the pull request that adds or changes it is approved by a team member. Decisions that are still open are listed at the end.
 
@@ -39,7 +39,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 2. Stateless JWT bearer tokens issued by `POST /auth/login`.
 3. University single sign-on (SAML or OpenID Connect).
 
-**Decision.** Option 2. Passwords are stored only as bcrypt or Argon2 hashes. The token carries the user id and role (user, staff, admin) and expires after 1 hour. The API checks the role on every protected operation and returns 401 (no or invalid token) or 403 (role not allowed).
+**Decision.** Option 2. Passwords are stored only as bcrypt hashes (`bcryptjs`). The token carries the user id and role (STUDENT, STAFF or MODERATOR) and expires after 1 hour. The API checks the role on every protected operation and returns 401 (no or invalid token) or 403 (role not allowed).
 
 **Consequences**
 - Matches the existing OpenAPI contract and keeps the API stateless.
@@ -84,7 +84,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 **Consequences**
 - Claim decisions and listing updates stay fast and reliable when the provider is down.
 - A queue table and a background worker must be implemented and tested (NFR-M3-04).
-- The choice of the SMTP provider (university server or a transactional e-mail service) is open.
+- The SMTP provider is configured through environment variables (`SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`). Without `SMTP_HOST` the demo transport writes the message to the console.
 - In-portal notifications only (option 3) do not satisfy FR-M3-07.
 
 ---
@@ -103,7 +103,7 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 **Decision.** Option 1. The stack is:
 - Runtime: Node.js 20 LTS, pinned in `.nvmrc` and in `engines` of `package.json`.
 - Backend: Express 4, all addresses under `/api/v1`, one router per module (`auth`, `items`, `discovery`, `claims`, `moderation`).
-- Database: SQLite through `better-sqlite3` 9.x. The repository layer stays separate from the routers, so PostgreSQL can replace SQLite in the final delivery.
+- Database: SQLite through `better-sqlite3` 9.x. The repository layer stays separate from the routers, so a later move to PostgreSQL stays possible. The Final release keeps SQLite (ADR-006).
 - Passwords and tokens: `bcryptjs` for password hashes and `jsonwebtoken` for tokens that expire after 1 hour (ADR-002).
 - Uploads and e-mail: `multer` for photos (ADR-003) and `nodemailer` for the e-mail adapter (ADR-004).
 - Tests: Jest and Supertest with coverage reporting. `npm test` fails when statement, line or function coverage is below 50%.
@@ -119,10 +119,31 @@ Each record shows its own status. A record becomes **Accepted** when the pull re
 
 ---
 
-## Open decisions
+## ADR-006 Deployment: one Docker container started with Docker Compose
 
-| ID | Decision | Needed from | Needed by |
-|---|---|---|---|
-| Open-1 | SMTP provider for e-mail notifications | K5 with K3 | Sprint 3 |
-| Open-2 | Role names: OpenAPI draft (STUDENT, STAFF, MODERATOR) or Sprint 2 plan (user, staff, admin) | K1 with K5 | Sprint 2 |
-| Open-3 | Whether logout must revoke the token on the server | K1 with K3 | Sprint 3 |
+**Status:** Accepted when the pull request that adds it (issue #202) is approved and merged
+
+**Context.** The Final release must start with one command on any machine, for the demo and for the course acceptance test. ADR-005 fixed the technology (Node.js 20, Express, SQLite) and `docs/architecture/deployment.md` describes the result. Live hosting and PostgreSQL are outside the Final scope.
+
+**Options considered**
+1. Start the application by hand with `npm install` and `npm start` on each machine.
+2. Build one image from the root `Dockerfile` and start it with Docker Compose.
+3. Split the system into several containers (web server, API, PostgreSQL) and orchestrate them.
+
+**Decision.** Option 2. The service `app` in `docker-compose.yml` is built from the root `Dockerfile` (`node:20-bookworm-slim`) and serves the API and the frontend on port 8080. The SQLite file and the uploads folder are kept in the Docker volumes `sqlite_data` and `uploads_data`. Settings come from environment variables (`.env.example`). A health check calls `GET /api/v1/health`, and the CI job "Docker Compose smoke test" builds the image, waits until the service is healthy, calls the health, items and home endpoints, then restarts the service and checks that it becomes healthy again with the volumes attached.
+
+**Consequences**
+- The whole system starts with `docker compose up`, with no Node.js installation needed on the host.
+- Data is kept in volumes; `docker compose down -v` deletes it.
+- SQLite allows one writer at a time, so the service is not scaled to several containers. This is enough for the demo.
+- Option 3 would add a database server and more operational work that the project does not need (ADR-005 keeps the move to PostgreSQL possible later).
+
+---
+
+## Decisions that were open (now closed)
+
+| ID | Decision | Outcome |
+|---|---|---|
+| Open-1 | SMTP provider for e-mail notifications | Closed. The provider is configured through environment variables; the demo transport writes to the console when `SMTP_HOST` is not set (ADR-004, ADR-006). |
+| Open-2 | Role names: OpenAPI draft (STUDENT, STAFF, MODERATOR) or Sprint 2 plan (user, staff, admin) | Closed. The code and `api/openapi.yaml` use STUDENT, STAFF and MODERATOR. |
+| Open-3 | Whether logout must revoke the token on the server | Closed. There is no logout endpoint. Logout removes the token in the browser; the token expires after 1 hour (ADR-002). |

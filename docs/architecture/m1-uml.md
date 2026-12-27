@@ -12,7 +12,7 @@ sequenceDiagram
     actor User as Campus User
     participant FE as Frontend App (Web Client)
     participant AuthAPI as Auth Controller (REST API)
-    participant DB as PostgreSQL Database
+    participant DB as SQLite Database
     
     User->>FE: Enter Email & Password, click "Log In"
     FE->>AuthAPI: POST /auth/login { email, password }
@@ -82,7 +82,7 @@ C4Component
         Component(security_filter, "JWT Security Filter", "Middleware", "Validates incoming HTTP Bearer tokens")
     }
 
-    ContainerDb(database, "Database", "PostgreSQL", "Stores user accounts, credentials, and roles")
+    ContainerDb(database, "Database", "SQLite", "Stores user accounts, credentials, and roles")
 
     Rel(web_app, auth_ctrl, "Submits credentials / reg data", "JSON/HTTPS")
     Rel(web_app, user_ctrl, "Requests profile with Bearer Token", "JSON/HTTPS")
@@ -137,7 +137,7 @@ The diagrams above describe the logical design from Sprint 2. In the code the mo
 
 Differences from the diagrams above:
 
-- The database is SQLite (ADR-005), not PostgreSQL. A move to PostgreSQL is planned for the Final release.
+- The database is SQLite (ADR-005) and stays SQLite in the Final release (ADR-006). The Sprint 2 diagrams showed PostgreSQL; the diagrams above now show SQLite.
 - Identifiers are integers (`INTEGER PRIMARY KEY AUTOINCREMENT`), not UUIDs.
 - The roles are `STUDENT`, `STAFF` and `MODERATOR`. The diagram's `ADMINISTRATOR` is `MODERATOR` in the code and in `api/openapi.yaml`.
 - The token payload contains `id` and `role` only (no e-mail). The login response is `{ accessToken, tokenType: "Bearer", expiresIn: 3600 }`.

@@ -1,8 +1,8 @@
 # C4 Model – Level 1 (System Context) and Level 2 (Containers)
 
 **Project:** Campus Lost and Found Portal | **Team:** Team 24
-**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** 3 | **Status:** Synchronised with the code (Sprint 3)
-**Consistent with:** `docs/system-context-diagram.md` (updated in the same sprint), `docs/architecture/adr.md`, `api/openapi.yaml`. Level 3 diagrams of each module are in `docs/architecture/mX-uml.md`.
+**Owner:** Aslıhan Kaçmaz (K3, Architect) | **Sprint:** Final | **Status:** Synchronised with the code (Final release)
+**Consistent with:** `docs/system-context-diagram.md` (updated in the same sprint), `docs/architecture/adr.md`, `docs/architecture/deployment.md`, `api/openapi.yaml`. Level 3 diagrams of each module are in `docs/architecture/mX-uml.md`.
 
 Diagrams are Mermaid flowcharts that follow the C4 notation (person, software system, container, external system).
 
@@ -65,6 +65,10 @@ flowchart TB
 | File storage | Stores item photos (JPEG or PNG, at most 5 MB); the database holds only `photoUrl` | Local `uploads/` folder written with `multer` and served at `/uploads` | ADR-003, ADR-005 |
 | E-mail provider | Delivers e-mails sent by the API | SMTP through `nodemailer`; messages are first written to the `email_outbox` table and sent by `processOutbox` | ADR-004 |
 
+### Deployment of the containers
+
+In the Final release the containers above run as one Docker container: the service `app` in `docker-compose.yml` (image built from the root `Dockerfile`, Node.js 20). The REST API, the web application files and the uploads folder are inside this container. The SQLite file and the uploads folder are kept in the Docker volumes `sqlite_data` and `uploads_data`, so the data is kept when the container is stopped and started again. The e-mail provider stays outside the system and is optional (without `SMTP_HOST` the demo transport writes the message to the console). Details are in `docs/architecture/deployment.md` and ADR-006.
+
 ## 3. Differences from the Sprint 1 context diagram
 
 The Sprint 1 diagram showed file storage as an external node and listed e-mail notifications as out of scope. Because of the Sprint 2 module plan (M3 notifications) and to match the Vision document, the updated `docs/system-context-diagram.md` now:
@@ -77,5 +81,5 @@ The Sprint 1 diagram showed file storage as an external node and listed e-mail n
 ## 4. Open points
 
 - Role names: the code and the OpenAPI contract use STUDENT, STAFF and MODERATOR. In this document "User" is STUDENT, "Staff officer" is STAFF and "Administrator" is MODERATOR (the role with the `manageUsers`, `manageCategories`, `viewAuditLog` and `removeAnyItem` rules in `permissions.js`).
-- PostgreSQL instead of SQLite stays possible for the final delivery because the database code is separate from the routers (ADR-005).
+- SQLite stays in the Final release (ADR-005, ADR-006). PostgreSQL is not planned for this release; the database code is separate from the routers (`db.js`), so a later move remains possible.
 - The claims module (`backend/src/claims`, module M4) is part of the architecture and is mounted in `app.js` like the other modules.
