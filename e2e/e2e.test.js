@@ -6,7 +6,7 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert/strict');
 
-const BASE_URL = (process.env.BASE_URL || 'http://localhost:8080').replace(/\/+$/, '');
+const BASE_URL = (process.env.BASE_URL || 'http://localhost:8080').trim().replace(/\/+$/, '');
 const API = `${BASE_URL}/api/v1`;
 const PASSWORD = process.env.E2E_PASSWORD || 'Passw0rd!';
 const STAFF_EMAIL = process.env.E2E_STAFF_EMAIL || 'staff@campus.edu';
