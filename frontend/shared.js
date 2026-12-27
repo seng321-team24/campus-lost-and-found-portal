@@ -1,3 +1,9 @@
+(function () {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/style.css';
+  document.head.appendChild(link);
+})();
 const API_BASE = '/api/v1';
 
 function escapeHtml(s) {
