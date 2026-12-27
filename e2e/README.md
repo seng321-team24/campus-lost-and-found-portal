@@ -29,7 +29,7 @@ Terminal 2 (from the repository root):
   ```
 - Windows cmd
   ```
-  set BASE_URL=http://localhost:8080 && node --test --test-reporter=spec e2e/e2e.test.js
+  set "BASE_URL=http://localhost:8080" && node --test --test-reporter=spec e2e/e2e.test.js
   ```
 - macOS / Linux
   ```
